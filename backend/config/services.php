@@ -42,7 +42,8 @@ return [
     'scrapers' => [
         'reliefweb' => [
             'appname' => env('RELIEFWEB_APPNAME', 'findmyjob-ethiopia'),
-            'url' => 'https://api.reliefweb.int/v1/jobs',
+            'url' => 'https://api.reliefweb.int/v2/jobs',
+            'rss_url' => 'https://reliefweb.int/jobs/rss.xml?country=87',
         ],
         'ethiojobs' => [
             'url' => 'https://www.ethiojobs.net/search-results-jobs/',

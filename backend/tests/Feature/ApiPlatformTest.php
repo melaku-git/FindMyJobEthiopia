@@ -22,8 +22,9 @@ class ApiPlatformTest extends TestCase
         $response = $this->getJson('/api/categories');
 
         $response->assertOk()
-            ->assertJsonCount(12)
-            ->assertJsonFragment(['slug' => 'computer-science']);
+            ->assertJsonCount(13)
+            ->assertJsonFragment(['slug' => 'computer-science'])
+            ->assertJsonFragment(['slug' => 'human-resources']);
     }
 
     public function test_jobs_listing_filters_and_show_increment_view_count(): void
@@ -169,8 +170,48 @@ class ApiPlatformTest extends TestCase
 
         // Second run should detect duplicate and save 0
         $this->artisan('scrape:reliefweb')
-            ->expectsOutputToContain('Saved 0 new jobs.')
+            ->expectsOutputToContain('Done. Saved 0 new jobs.')
             ->assertExitCode(0);
+    }
+
+    public function test_reliefweb_scraper_falls_back_to_rss_when_api_returns_403(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Mail::fake();
+
+        $rssXml = <<<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>ReliefWeb - Ethiopia Jobs</title>
+    <item>
+      <title>Ethiopia TREE - Agroforestry Training Senior Officer</title>
+      <link>https://reliefweb.int/job/4240825/ethiopia-tree-agroforestry</link>
+      <pubDate>Wed, 02 Dec 2026 00:10:51 +0000</pubDate>
+      <author>One Acre Fund</author>
+      <category>Agriculture</category>
+      <description><![CDATA[<div class="tag source">Organization: One Acre Fund</div><div class="date closing">Closing date: 15 Feb 2027</div><p>Based in Bahir Dar, Ethiopia. At least 2 years of experience.</p>]]></description>
+    </item>
+  </channel>
+</rss>
+XML;
+
+        Http::fake([
+            'api.reliefweb.int/*' => Http::response(['status' => 403], 403),
+            'reliefweb.int/jobs/rss.xml*' => Http::response($rssXml, 200),
+        ]);
+
+        $this->artisan('scrape:reliefweb')
+            ->expectsOutputToContain('Done. Saved 1 new jobs.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('jobs', [
+            'source' => 'reliefweb',
+            'external_id' => '4240825',
+            'organization_name' => 'One Acre Fund',
+            'location' => 'Bahir Dar, Ethiopia',
+            'deadline' => '2027-02-15',
+        ]);
     }
 
     public function test_clean_expired_jobs_command_deactivates_expired_jobs(): void

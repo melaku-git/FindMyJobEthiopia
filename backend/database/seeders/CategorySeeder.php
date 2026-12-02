@@ -13,21 +13,21 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Computer Science & IT',
                 'slug' => 'computer-science',
-                'keywords' => ['software', 'developer', 'programmer', 'IT', 'ICT', 'computer', 'web', 'mobile', 'app', 'database', 'network', 'system', 'data', 'cyber', 'cloud'],
+                'keywords' => ['software', 'developer', 'programmer', 'information technology', 'ICT', 'web', 'mobile', 'database', 'network', 'system admin', 'data ', 'cyber', 'cloud', 'devops', 'frontend', 'backend'],
                 'icon' => '💻',
                 'color' => '#3B82F6',
             ],
             [
                 'name' => 'Accounting & Finance',
                 'slug' => 'accounting-finance',
-                'keywords' => ['accountant', 'finance', 'financial', 'audit', 'budget', 'treasury', 'controller', 'bookkeeping', 'tax', 'revenue'],
+                'keywords' => ['accountant', 'finance', 'financial', 'audit', 'budget', 'treasury', 'controller', 'bookkeeping', 'tax', 'revenue', 'grant'],
                 'icon' => '💰',
                 'color' => '#10B981',
             ],
             [
                 'name' => 'Public Health',
                 'slug' => 'public-health',
-                'keywords' => ['health', 'medical', 'doctor', 'physician', 'epidemiology', 'nutrition', 'pharmacist', 'clinical', 'hospital', 'HIV', 'malaria'],
+                'keywords' => ['health', 'medical', 'doctor', 'physician', 'epidemiol', 'nutrition', 'pharmacist', 'clinical', 'hospital', 'HIV', 'malaria', 'disease', 'sanitation', 'wash'],
                 'icon' => '🏥',
                 'color' => '#EF4444',
             ],
@@ -41,7 +41,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Business Administration',
                 'slug' => 'business-administration',
-                'keywords' => ['business', 'management', 'administration', 'MBA', 'operations', 'strategy', 'HR', 'human resource', 'procurement', 'logistics'],
+                'keywords' => ['business', 'management', 'administration', 'MBA', 'operations', 'strategy', 'procurement', 'logistics', 'supply chain'],
                 'icon' => '📊',
                 'color' => '#8B5CF6',
             ],
@@ -62,14 +62,14 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Agriculture',
                 'slug' => 'agriculture',
-                'keywords' => ['agriculture', 'agronomist', 'farming', 'crop', 'livestock', 'veterinary', 'food security', 'irrigation', 'rural'],
+                'keywords' => ['agriculture', 'agronomist', 'agroforestry', 'farming', 'crop', 'livestock', 'veterinary', 'food security', 'irrigation', 'rural'],
                 'icon' => '🌾',
                 'color' => '#84CC16',
             ],
             [
                 'name' => 'Education & Training',
                 'slug' => 'education',
-                'keywords' => ['teacher', 'education', 'trainer', 'curriculum', 'school', 'training', 'learning', 'academic', 'pedagogy'],
+                'keywords' => ['teacher', 'education', 'trainer', 'curriculum', 'school', 'training', 'learning', 'academic'],
                 'icon' => '📚',
                 'color' => '#EC4899',
             ],
@@ -83,16 +83,23 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Social Science & Humanitarian',
                 'slug' => 'social-science',
-                'keywords' => ['social', 'community', 'humanitarian', 'gender', 'protection', 'MEAL', 'monitoring', 'evaluation', 'sociology', 'psychology'],
+                'keywords' => ['social', 'community', 'humanitarian', 'gender', 'protection', 'MEAL', 'monitoring', 'evaluation', 'sociology', 'psychology', 'livelihoods'],
                 'icon' => '🤝',
                 'color' => '#F43F5E',
             ],
             [
                 'name' => 'Nursing & Midwifery',
                 'slug' => 'nursing',
-                'keywords' => ['nurse', 'nursing', 'midwife', 'midwifery', 'maternal', 'ward', 'patient care'],
+                'keywords' => ['nurse', 'nursing', 'midwife', 'midwifery', 'neonatal', 'ward'],
                 'icon' => '🩺',
                 'color' => '#06B6D4',
+            ],
+            [
+                'name' => 'Human Resources',
+                'slug' => 'human-resources',
+                'keywords' => ['human resource', 'human resources', 'talent', 'recruitment', 'personnel', 'staffing'],
+                'icon' => '👥',
+                'color' => '#0EA5E9',
             ],
         ];
 

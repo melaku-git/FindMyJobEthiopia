@@ -22,23 +22,31 @@ export const JobCard: React.FC<Props> = ({ job, isSaved = false, onToggleSave })
     ? new Date(job.deadline).getTime() <= Date.now() + 3 * 24 * 60 * 60 * 1000
     : false;
 
+  const isExpired = job.deadline
+    ? new Date(job.deadline).getTime() < Date.now()
+    : false;
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between gap-3">
+    <div
+      className={`bg-white rounded-xl border p-4 md:p-5 hover:shadow-md transition-shadow ${
+        isExpired ? 'border-red-100 opacity-75' : 'border-gray-100'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <Link
             to={`/jobs/${job.id}`}
-            className="text-lg font-semibold text-gray-900 hover:text-brand-blue line-clamp-2"
+            className="text-base md:text-lg font-semibold text-gray-900 hover:text-brand-blue line-clamp-2 leading-tight"
           >
             {job.title}
           </Link>
-          <p className="text-gray-600 mt-1 text-sm">{job.organization_name}</p>
+          <p className="text-gray-500 text-sm mt-0.5 truncate">{job.organization_name}</p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           {job.sector && (
             <span
-              className={`text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${
+              className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${
                 sectorColors[job.sector] ?? 'bg-gray-100 text-gray-700'
               }`}
             >
@@ -62,45 +70,47 @@ export const JobCard: React.FC<Props> = ({ job, isSaved = false, onToggleSave })
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-3 text-sm text-gray-500">
-        {job.category && (
-          <span className="inline-flex items-center gap-1 bg-brand-blue-light text-brand-blue px-2 py-0.5 rounded-md text-xs font-medium">
-            {job.category.icon} {job.category.name}
-          </span>
-        )}
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-gray-500">
         {job.location && <span>📍 {job.location}</span>}
         {job.experience_required && <span>🎓 {job.experience_required}</span>}
         {job.qualification_required && <span>📋 {job.qualification_required}</span>}
+        {job.category && <span>🏷️ {job.category.name}</span>}
       </div>
 
-      <div className="mt-4 flex items-center justify-between pt-3 border-t border-gray-50">
-        <div className="text-sm">
+      <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-gray-50">
+        <div className="text-xs">
           {job.deadline ? (
-            <span className={isExpiringSoon ? 'text-red-600 font-medium' : 'text-gray-500'}>
-              ⏰ Deadline: {new Date(job.deadline).toLocaleDateString('en-ET')}
-              {isExpiringSoon && ' (Closing soon!)'}
+            <span
+              className={
+                isExpired
+                  ? 'text-red-400 line-through'
+                  : isExpiringSoon
+                    ? 'text-orange-600 font-semibold'
+                    : 'text-gray-400'
+              }
+            >
+              {isExpired ? 'Expired' : '⏰'}{' '}
+              {new Date(job.deadline).toLocaleDateString('en-ET', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+              {isExpiringSoon && !isExpired && ' · Closing soon!'}
             </span>
           ) : (
-            <span className="text-gray-400">No deadline listed</span>
+            <span className="text-gray-400">No deadline</span>
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <Link
-            to={`/jobs/${job.id}`}
-            className="text-sm font-medium text-gray-600 hover:text-brand-blue"
-          >
-            Details
-          </Link>
-          <a
-            href={job.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
-          >
-            Apply →
-          </a>
-        </div>
+        <a
+          href={job.source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-semibold text-white bg-brand-blue hover:bg-brand-blue-dark px-3 py-1.5 rounded-lg transition-colors"
+          onClick={(e) => e.stopPropagation()}
+        >
+          Apply →
+        </a>
       </div>
     </div>
   );
