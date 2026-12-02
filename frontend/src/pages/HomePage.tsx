@@ -1,257 +1,208 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { fetchJobs, fetchCategories } from '../api/jobs';
-import { subscribeToAlerts } from '../api/subscriptions';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { fetchCategories } from '../api/jobs';
+import type { Category } from '../types/category';
+
+const POPULAR_DEPARTMENTS = [
+  { name: 'Computer Science & IT', slug: 'computer-science', icon: '💻' },
+  { name: 'Accounting & Finance', slug: 'accounting-finance', icon: '💰' },
+  { name: 'Public Health', slug: 'public-health', icon: '🏥' },
+  { name: 'Civil Engineering', slug: 'civil-engineering', icon: '🏗️' },
+  { name: 'Business Admin', slug: 'business-administration', icon: '📊' },
+  { name: 'Economics', slug: 'economics', icon: '📈' },
+  { name: 'Electrical Eng.', slug: 'electrical-engineering', icon: '⚡' },
+  { name: 'Agriculture', slug: 'agriculture', icon: '🌾' },
+  { name: 'Education', slug: 'education', icon: '📚' },
+  { name: 'Law & Legal', slug: 'law', icon: '⚖️' },
+  { name: 'Social Science', slug: 'social-science', icon: '🤝' },
+  { name: 'Nursing', slug: 'nursing', icon: '🩺' },
+];
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [alertEmail, setAlertEmail] = useState('');
-  const [alertCategory, setAlertCategory] = useState('');
-  const [subscribedMsg, setSubscribedMsg] = useState<string | null>(null);
+  const [showDropdown, setShowDropdown] = useState(false);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
     queryFn: fetchCategories,
   });
 
-  const { data: latestJobs } = useQuery({
-    queryKey: ['latest-jobs'],
-    queryFn: () => fetchJobs({ per_page: 6, sort_by: 'posted_at', sort_dir: 'desc' }),
-  });
+  const filtered = categories.filter((c: Category) =>
+    c.name.toLowerCase().includes(search.toLowerCase())
+  );
 
-  const subscribeMutation = useMutation({
-    mutationFn: subscribeToAlerts,
-    onSuccess: (res) => {
-      setSubscribedMsg(res.message ?? 'Subscribed successfully!');
-      setAlertEmail('');
-    },
-  });
+  const handleSelect = (categoryId: number, categoryName: string) => {
+    navigate(`/jobs?category=${categoryId}&departmentName=${encodeURIComponent(categoryName)}`);
+  };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (search.trim()) {
-      navigate(`/jobs?search=${encodeURIComponent(search.trim())}`);
+  const handlePopularClick = (cat: (typeof POPULAR_DEPARTMENTS)[number]) => {
+    const found = categories.find(
+      (c: Category) =>
+        c.slug === cat.slug ||
+        c.name.toLowerCase().includes(cat.name.split(' ')[0].toLowerCase())
+    );
+    if (found) {
+      navigate(`/jobs?category=${found.id}&departmentName=${encodeURIComponent(found.name)}`);
     } else {
-      navigate('/jobs');
+      navigate(`/jobs?departmentName=${encodeURIComponent(cat.name)}&slug=${encodeURIComponent(cat.slug)}`);
     }
   };
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubscribedMsg(null);
-    subscribeMutation.mutate({
-      email: alertEmail,
-      category_id: alertCategory ? Number(alertCategory) : null,
-    });
-  };
-
-  const isExpiringSoon = (deadline: string | null) => {
-    if (!deadline) return false;
-    return new Date(deadline).getTime() <= Date.now() + 3 * 24 * 60 * 60 * 1000;
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* HERO */}
-      <section className="bg-gradient-to-br from-brand-blue to-brand-blue-dark text-white py-12 md:py-16 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-white/20 rounded-full px-4 py-1.5 text-xs sm:text-sm mb-5">
-            🌐 ReliefWeb · Ethiojobs · UN Jobs — Unified
+    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white overflow-x-hidden">
+      {/* HERO SECTION */}
+      <section className="text-center px-4 pt-12 md:pt-16 pb-10">
+        <div className="max-w-2xl mx-auto">
+          <div className="mb-2">
+            <img src="/logo.svg" alt="FindMyJob Ethiopia" className="w-14 h-14 mx-auto" />
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4">
-            FindMyJob <span className="text-brand-gold">Ethiopia</span>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 mb-3">
+            Find<span className="text-brand-blue">My</span>Job Ethiopia
           </h1>
-          <p className="text-base sm:text-lg md:text-xl text-blue-100 mb-8">
-            Every opportunity. One platform. Personalized for you.
+          <p className="text-gray-500 text-base sm:text-lg mb-8 md:mb-10">
+            Select your department — see every vacancy waiting for you.
           </p>
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2 max-w-2xl mx-auto">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Job title, NGO, UN agency, or keyword..."
-              className="flex-1 px-4 sm:px-5 py-3.5 rounded-xl text-gray-900 text-sm focus:outline-none shadow-lg"
-            />
-            <button
-              type="submit"
-              className="bg-brand-gold hover:bg-brand-gold-dark text-gray-900 font-semibold px-6 py-3.5 rounded-xl shadow-lg transition-colors whitespace-nowrap"
-            >
-              Search Jobs
-            </button>
-          </form>
-          <div className="mt-5 flex flex-wrap justify-center gap-3 text-xs sm:text-sm">
-            <Link to="/jobs?fresh_graduate=true" className="text-blue-200 hover:text-white underline underline-offset-2">
-              Fresh Graduate Jobs
-            </Link>
-            <span className="text-blue-400">·</span>
-            <Link to="/jobs?sector=NGO" className="text-blue-200 hover:text-white underline underline-offset-2">
-              NGO Vacancies
-            </Link>
-            <span className="text-blue-400">·</span>
-            <Link to="/jobs?sector=UN" className="text-blue-200 hover:text-white underline underline-offset-2">
-              UN Opportunities
-            </Link>
-          </div>
-        </div>
-      </section>
 
-      {/* STATS BAR */}
-      <section className="bg-white border-b border-gray-100 py-4 px-4">
-        <div className="max-w-4xl mx-auto flex flex-wrap justify-center gap-4 sm:gap-6 text-xs sm:text-sm text-gray-600">
-          <span>✅ <strong>{latestJobs?.total ?? 0}+</strong> Active Vacancies</span>
-          <span>🏢 <strong>{categories.length}</strong> Departments</span>
-          <span>🔄 Updated every 6 hours</span>
-          <span>🇪🇹 Ethiopia Only</span>
-        </div>
-      </section>
-
-      {/* BROWSE BY DEPARTMENT */}
-      <section className="max-w-6xl mx-auto px-4 py-10">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Browse by Department</h2>
-            <p className="text-gray-500 text-xs sm:text-sm mt-1">
-              Automatically categorized vacancies matched to your degree
-            </p>
-          </div>
-          <Link to="/jobs" className="text-brand-blue hover:underline text-sm font-medium whitespace-nowrap">
-            All jobs →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={`/jobs?category=${cat.id}`}
-              className="flex flex-col items-center gap-2 p-4 bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all text-center group"
-            >
-              <span className="text-3xl">{cat.icon ?? '💼'}</span>
-              <span className="text-xs font-medium text-gray-700 group-hover:text-brand-blue leading-tight">
-                {cat.name}
+          {/* DEPARTMENT SEARCH INPUT */}
+          <div className="relative max-w-xl mx-auto mb-8 z-50">
+            <label className="block text-left text-sm font-semibold text-gray-700 mb-2">
+              What is your department or field of study?
+            </label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg">
+                🔍
               </span>
-              {typeof cat.jobs_count === 'number' && (
-                <span className="text-[11px] text-gray-400">{cat.jobs_count} open</span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setShowDropdown(true);
+                }}
+                onFocus={() => setShowDropdown(true)}
+                placeholder="e.g. Computer Science, Accounting, Health..."
+                className="w-full min-h-[48px] pl-11 pr-10 py-3.5 text-base border-2 border-blue-200 rounded-2xl shadow-md focus:outline-none focus:border-brand-blue bg-white"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch('');
+                    setShowDropdown(false);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-400 hover:text-gray-600 text-xl"
+                >
+                  ×
+                </button>
               )}
-            </Link>
+            </div>
+
+            {/* Dropdown results */}
+            {showDropdown && search && filtered.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden max-h-80 overflow-y-auto">
+                {filtered.map((cat: Category) => (
+                  <button
+                    type="button"
+                    key={cat.id}
+                    onClick={() => {
+                      handleSelect(cat.id, cat.name);
+                      setShowDropdown(false);
+                      setSearch('');
+                    }}
+                    className="w-full min-h-[48px] flex items-center gap-3 px-4 py-3 hover:bg-blue-50 text-left border-b border-gray-50 last:border-0"
+                  >
+                    <span className="text-xl">{cat.icon ?? '💼'}</span>
+                    <div>
+                      <p className="font-medium text-gray-900 text-sm">{cat.name}</p>
+                      <p className="text-xs text-gray-400">View all vacancies</p>
+                    </div>
+                    <span className="ml-auto text-brand-blue text-sm">→</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {showDropdown && search && filtered.length === 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-50 p-4 text-center text-sm text-gray-500">
+                No department found.{' '}
+                <button
+                  type="button"
+                  onClick={() => navigate('/jobs')}
+                  className="text-brand-blue underline font-medium"
+                >
+                  Browse all jobs
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* OR divider */}
+          <div className="flex items-center gap-3 max-w-xl mx-auto mb-6">
+            <div className="flex-1 h-px bg-gray-200" />
+            <span className="text-sm text-gray-400">or select your department below</span>
+            <div className="flex-1 h-px bg-gray-200" />
+          </div>
+
+          {/* POPULAR DEPARTMENT BUTTONS */}
+          <div className="flex flex-wrap justify-center gap-2.5 max-w-2xl mx-auto">
+            {POPULAR_DEPARTMENTS.map((dep) => (
+              <button
+                type="button"
+                key={dep.slug}
+                onClick={() => handlePopularClick(dep)}
+                className="min-h-[44px] flex items-center gap-2 bg-white border-2 border-gray-100 hover:border-blue-400 hover:bg-blue-50 rounded-xl px-4 py-2.5 text-sm font-medium text-gray-700 hover:text-brand-blue transition-all shadow-sm"
+              >
+                <span>{dep.icon}</span>
+                <span>{dep.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="max-w-3xl mx-auto px-4 py-10 text-center">
+        <h2 className="text-xl font-bold text-gray-800 mb-6">How it works</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            {
+              step: '1',
+              icon: '🎓',
+              title: 'Select Department',
+              desc: 'Choose your field of study or profession',
+            },
+            {
+              step: '2',
+              icon: '📋',
+              title: 'See All Vacancies',
+              desc: 'All matching jobs listed by organization',
+            },
+            {
+              step: '3',
+              icon: '🚀',
+              title: 'Apply Directly',
+              desc: 'Click any vacancy to go to the original source',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6"
+            >
+              <div className="text-3xl mb-3">{item.icon}</div>
+              <div className="text-xs font-bold text-brand-blue mb-1">STEP {item.step}</div>
+              <h3 className="font-semibold text-gray-900 mb-1">{item.title}</h3>
+              <p className="text-sm text-gray-500">{item.desc}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* LATEST VACANCIES */}
-      <section className="max-w-6xl mx-auto px-4 pb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Latest Vacancies</h2>
-          <Link to="/jobs" className="text-brand-blue hover:underline text-sm font-medium">
-            View all →
-          </Link>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {latestJobs?.data.map((job) => (
-            <Link
-              key={job.id}
-              to={`/jobs/${job.id}`}
-              className="bg-white rounded-xl border border-gray-100 p-5 hover:shadow-md transition-shadow block"
-            >
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <h3 className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2 flex-1">
-                  {job.title}
-                </h3>
-                {job.sector && (
-                  <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {job.sector}
-                  </span>
-                )}
-              </div>
-              <p className="text-gray-500 text-sm mb-3 truncate">{job.organization_name}</p>
-              <div className="flex flex-wrap gap-2 text-xs text-gray-400">
-                {job.location && <span>📍 {job.location}</span>}
-                {job.deadline && (
-                  <span className={isExpiringSoon(job.deadline) ? 'text-red-500 font-medium' : ''}>
-                    ⏰{' '}
-                    {new Date(job.deadline).toLocaleDateString('en-ET', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </span>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {(!latestJobs || latestJobs.data.length === 0) && (
-          <div className="text-center py-16 text-gray-400 bg-white rounded-xl border border-gray-100">
-            <p className="text-5xl mb-3">📭</p>
-            <p className="font-medium text-gray-600">No vacancies yet</p>
-            <p className="text-sm mt-1">
-              Run <code className="bg-gray-100 px-1.5 py-0.5 rounded">php artisan scrape:reliefweb</code> to load jobs
-            </p>
-          </div>
-        )}
-      </section>
-
-      {/* GUEST EMAIL SUBSCRIPTION BANNER */}
-      <section className="max-w-6xl mx-auto px-4 pb-12">
-        <div className="bg-brand-blue-light border border-blue-100 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-          <div>
-            <h3 className="text-lg sm:text-xl font-bold text-gray-900">Get Free Job Alerts by Email</h3>
-            <p className="text-xs sm:text-sm text-gray-600 mt-1">
-              Pick your department and receive instant notifications for new vacancies.
-            </p>
-          </div>
-          <form onSubmit={handleSubscribe} className="w-full lg:w-auto flex flex-col sm:flex-row gap-2.5">
-            <input
-              type="email"
-              required
-              value={alertEmail}
-              onChange={(e) => setAlertEmail(e.target.value)}
-              placeholder="Enter your email"
-              className="border border-gray-200 bg-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-            />
-            <select
-              value={alertCategory}
-              onChange={(e) => setAlertCategory(e.target.value)}
-              className="border border-gray-200 bg-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-            >
-              <option value="">All Departments</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={subscribeMutation.isPending}
-              className="bg-brand-blue hover:bg-brand-blue-dark text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors whitespace-nowrap disabled:opacity-60"
-            >
-              {subscribeMutation.isPending ? 'Subscribing...' : 'Subscribe'}
-            </button>
-          </form>
-        </div>
-        {subscribedMsg && (
-          <p className="mt-2 text-sm text-green-700 font-medium text-right">{subscribedMsg}</p>
-        )}
-      </section>
-
-      {/* CTA SECTION */}
-      <section className="bg-brand-blue text-white py-12 px-4 text-center">
-        <h2 className="text-2xl font-bold mb-2">Never miss a vacancy</h2>
-        <p className="text-blue-100 mb-6 text-sm sm:text-base">
-          Get instant Email &amp; Telegram alerts when jobs matching your profile are posted
-        </p>
-        <Link
-          to="/register"
-          className="inline-block bg-brand-gold text-gray-900 font-semibold px-8 py-3 rounded-xl hover:bg-brand-gold-dark transition-colors"
-        >
-          Create Free Account
-        </Link>
-      </section>
+      {showDropdown && (
+        <div className="fixed inset-0 z-40" onClick={() => setShowDropdown(false)} />
+      )}
     </div>
   );
 };

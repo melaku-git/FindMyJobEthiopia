@@ -37,7 +37,7 @@ export const LoginForm: React.FC = () => {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+          className="w-full min-h-[44px] border border-gray-200 rounded-lg px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
         />
       </div>
 
@@ -49,14 +49,14 @@ export const LoginForm: React.FC = () => {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
-          className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+          className="w-full min-h-[44px] border border-gray-200 rounded-lg px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
         />
       </div>
 
       <button
         type="submit"
         disabled={loginMutation.isPending}
-        className="w-full bg-brand-blue hover:bg-brand-blue-dark text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60"
+        className="w-full min-h-[44px] bg-brand-blue hover:bg-brand-blue-dark text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60"
       >
         {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
       </button>

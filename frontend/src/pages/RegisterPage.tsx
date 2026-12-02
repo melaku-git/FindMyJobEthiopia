@@ -88,7 +88,7 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => set('name', e.target.value)}
                 required
                 placeholder="Melkamu Derso"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
               />
             </div>
 
@@ -100,7 +100,7 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => set('email', e.target.value)}
                 required
                 placeholder="you@example.com"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
               />
             </div>
 
@@ -109,7 +109,7 @@ export const RegisterPage: React.FC = () => {
               <select
                 value={form.department}
                 onChange={(e) => set('department', e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
               >
                 <option value="">Select your department</option>
                 {departmentOptions.map((d) => (
@@ -126,7 +126,7 @@ export const RegisterPage: React.FC = () => {
                 <select
                   value={form.qualification}
                   onChange={(e) => set('qualification', e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full min-h-[44px] border border-gray-200 rounded-xl px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 >
                   <option value="">Select</option>
                   {QUALIFICATIONS.map((q) => (
@@ -141,7 +141,7 @@ export const RegisterPage: React.FC = () => {
                 <select
                   value={form.experience_level}
                   onChange={(e) => set('experience_level', e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full min-h-[44px] border border-gray-200 rounded-xl px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 >
                   <option value="">Select</option>
                   {EXPERIENCE_LEVELS.map((ex) => (
@@ -162,7 +162,7 @@ export const RegisterPage: React.FC = () => {
                 required
                 minLength={8}
                 placeholder="Min 8 characters"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
               />
             </div>
 
@@ -174,14 +174,14 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => set('password_confirmation', e.target.value)}
                 required
                 minLength={8}
-                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-brand-blue hover:bg-brand-blue-dark text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-60"
+              className="w-full min-h-[44px] bg-brand-blue hover:bg-brand-blue-dark text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-60"
             >
               {loading ? 'Creating account...' : 'Create Account'}
             </button>

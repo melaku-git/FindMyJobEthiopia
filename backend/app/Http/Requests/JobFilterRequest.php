@@ -21,10 +21,10 @@ class JobFilterRequest extends FormRequest
             'location' => 'nullable|string|max:100',
             'fresh_graduate' => 'nullable',
             'search' => 'nullable|string|max:255',
-            'sort_by' => 'nullable|string|in:posted_at,deadline,view_count,created_at',
+            'sort_by' => 'nullable|string|in:posted_at,deadline,view_count,created_at,title',
             'sort_dir' => 'nullable|string|in:asc,desc',
             'page' => 'nullable|integer|min:1',
-            'per_page' => 'nullable|integer|min:1|max:100',
+            'per_page' => 'nullable|integer|min:1|max:200',
         ];
     }
 }

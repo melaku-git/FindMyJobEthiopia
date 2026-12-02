@@ -13,7 +13,8 @@ class JobController extends Controller
         $query = Job::with(['category', 'organization'])
             ->where('is_active', true)
             ->where(function ($q) {
-                $q->whereNull('deadline')->orWhere('deadline', '>=', now()->toDateString());
+                $q->whereNull('deadline')
+                    ->orWhere('deadline', '>=', now()->subDays(1)->toDateString());
             });
 
         if ($request->filled('category')) {
@@ -39,7 +40,7 @@ class JobController extends Controller
         if (filter_var($request->input('fresh_graduate'), FILTER_VALIDATE_BOOLEAN)) {
             $query->where(function ($q) {
                 $q->where('experience_required', 'like', '%fresh%')
-                    ->orWhere('experience_required', 'like', '%0 year%')
+                    ->orWhere('experience_required', 'like', '%0%year%')
                     ->orWhere('experience_required', 'like', '%no experience%')
                     ->orWhereNull('experience_required');
             });
@@ -54,11 +55,20 @@ class JobController extends Controller
             });
         }
 
-        $sortBy = $request->input('sort_by', 'posted_at');
-        $sortDir = $request->input('sort_dir', $sortBy === 'deadline' ? 'asc' : 'desc');
-        $query->orderBy($sortBy, $sortDir);
+        $sortBy = in_array($request->input('sort_by'), ['posted_at', 'deadline', 'view_count', 'created_at', 'title'], true)
+            ? $request->input('sort_by')
+            : 'deadline';
+        $sortDir = $request->input('sort_dir') === 'desc' ? 'desc' : 'asc';
+        $perPage = min($request->integer('per_page', 20), 200);
 
-        $perPage = $request->integer('per_page', 20);
+        // Null deadlines go to end when sorting by deadline
+        if ($sortBy === 'deadline') {
+            $query->orderByRaw('CASE WHEN deadline IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('deadline', $sortDir);
+        } else {
+            $query->orderBy($sortBy, $sortDir);
+        }
+
         $jobs = $query->paginate($perPage);
 
         return response()->json($jobs);

@@ -59,10 +59,11 @@ class ApiPlatformTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson('/api/jobs?fresh_graduate=true&sector=UN&search=Software');
+        $response = $this->getJson('/api/jobs?fresh_graduate=true&sector=UN&search=Software&per_page=200&sort_by=deadline&sort_dir=asc');
 
         $response->assertOk()
             ->assertJsonPath('total', 1)
+            ->assertJsonPath('per_page', 200)
             ->assertJsonPath('data.0.id', $activeJob->id);
 
         $detail = $this->getJson("/api/jobs/{$activeJob->id}");
