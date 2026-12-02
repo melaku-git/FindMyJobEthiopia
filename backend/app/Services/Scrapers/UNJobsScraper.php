@@ -19,14 +19,14 @@ class UNJobsScraper extends BaseScraper
         $savedCount = 0;
 
         try {
-            $response = Http::timeout(20)
+            $response = Http::timeout(30)
                 ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (compatible; FindMyJobEthiopia/1.0)',
+                    'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
                     'Accept' => 'text/html,application/xhtml+xml',
                 ])
                 ->get($url);
         } catch (\Throwable $e) {
-            Log::warning('UNJobs scrape request failed: ' . $e->getMessage());
+            Log::error('UNJobs scrape request failed: ' . $e->getMessage());
             return 0;
         }
 
@@ -36,7 +36,7 @@ class UNJobsScraper extends BaseScraper
         }
 
         $crawler = new Crawler($response->body());
-        $nodes = $crawler->filter('.job, div.j');
+        $nodes = $crawler->filter('div.job');
 
         $nodes->each(function (Crawler $node) use (&$savedCount) {
             $linkNode = $node->filter('a.jtitle, a[href*="/vacancies/"]')->first();
@@ -59,14 +59,18 @@ class UNJobsScraper extends BaseScraper
                 return;
             }
 
-            $rawText = trim($node->text(''));
-            $orgName = 'United Nations';
-            if (preg_match('/,\s*([A-Z][A-Za-z0-9\s&-]{2,40})/', $rawText, $matches)) {
-                $orgName = trim($matches[1]);
-            }
+            $html = $node->html();
+            $rawText = trim(preg_replace('/\s+/', ' ', $node->text('')) ?? '');
+            $orgName = $this->extractOrgFromCard($html, $title, $rawText);
 
-            $organization = $this->resolveOrganization($orgName, 'UN');
-            $categoryId = JobClassifierService::classify($title, $rawText);
+            $postedAt = now()->toDateString();
+            $timeNode = $node->filter('time')->first();
+            if ($timeNode->count() > 0 && $timeNode->attr('datetime')) {
+                $parsed = strtotime((string) $timeNode->attr('datetime'));
+                if ($parsed !== false) {
+                    $postedAt = date('Y-m-d', $parsed);
+                }
+            }
 
             $deadline = null;
             if (preg_match('/Closing date:\s*([0-9]{1,2}\s+[A-Za-z]+\s+[0-9]{4})/i', $rawText, $dMatch)) {
@@ -75,6 +79,9 @@ class UNJobsScraper extends BaseScraper
                     $deadline = date('Y-m-d', $parsed);
                 }
             }
+
+            $organization = $this->resolveOrganization($orgName, 'UN');
+            $categoryId = JobClassifierService::classify($title, $rawText);
 
             $job = Job::create([
                 'external_id' => $externalId,
@@ -86,12 +93,14 @@ class UNJobsScraper extends BaseScraper
                 'category_id' => $categoryId,
                 'description' => $rawText ?: null,
                 'location' => 'Addis Ababa, Ethiopia',
+                'job_type' => 'Full-time',
                 'sector' => 'UN',
                 'qualification_required' => $this->extractQualification($title . ' ' . $rawText),
                 'experience_required' => $this->extractExperience($title . ' ' . $rawText),
                 'deadline' => $deadline,
-                'posted_at' => now()->toDateString(),
+                'posted_at' => $postedAt,
                 'is_active' => true,
+                'is_verified' => true,
             ]);
 
             $this->notifySubscribers($job);
@@ -99,5 +108,24 @@ class UNJobsScraper extends BaseScraper
         });
 
         return $savedCount;
+    }
+
+    private function extractOrgFromCard(string $html, string $title, string $rawText): string
+    {
+        if (preg_match('#</a>\s*<br\s*/?>\s*([^<\n]+?)\s*<br#i', $html, $m)) {
+            $candidate = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES, 'UTF-8'));
+            if ($candidate !== '' && ! str_starts_with($candidate, 'Updated:')) {
+                return $candidate;
+            }
+        }
+
+        $orgs = ['UNICEF', 'UNDP', 'WFP', 'WHO', 'UNHCR', 'IOM', 'FAO', 'UNOCHA', 'UNESCO', 'UNFPA', 'UN Women', 'ILO', 'UNOPS', 'UNECA'];
+        foreach ($orgs as $org) {
+            if (stripos($title, $org) !== false || stripos($rawText, $org) !== false) {
+                return $org . ' Ethiopia';
+            }
+        }
+
+        return 'UN Agency Ethiopia';
     }
 }

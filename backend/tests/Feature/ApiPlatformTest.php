@@ -215,19 +215,74 @@ XML;
         ]);
     }
 
-    public function test_clean_expired_jobs_command_deactivates_expired_jobs(): void
+    public function test_clean_expired_jobs_command_deactivates_jobs_expired_over_7_days(): void
     {
         $expired = Job::create([
             'source' => 'reliefweb',
             'source_url' => 'https://reliefweb.int/job/old',
             'title' => 'Expired Job',
             'organization_name' => 'Org',
-            'deadline' => now()->subDay()->toDateString(),
+            'deadline' => now()->subDays(8)->toDateString(),
             'is_active' => true,
         ]);
 
         $this->artisan('jobs:clean-expired')->assertExitCode(0);
 
         $this->assertFalse($expired->fresh()->is_active);
+    }
+
+    public function test_scrape_all_runs_all_three_sources(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Mail::fake();
+
+        $rssXml = <<<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><item>
+  <title>Public Health Officer</title>
+  <link>https://reliefweb.int/job/500001/public-health</link>
+  <pubDate>Wed, 02 Dec 2026 00:10:51 +0000</pubDate>
+  <description><![CDATA[<div class="tag source">Organization: WHO Ethiopia</div>]]></description>
+</item></channel></rss>
+XML;
+
+        $unHtml = '<div id="1" class="job"><a class="jtitle" href="https://unjobs.org/vacancies/12345">ICT Specialist, Addis Ababa</a><br>UNICEF Ethiopia<br>Updated: <time datetime="2026-12-02T12:00:00Z">today</time></div>';
+
+        $ethioNext = json_encode([
+            'props' => [
+                'pageProps' => [
+                    'jobs' => [
+                        'data' => [
+                            [
+                                'title' => 'Senior Accountant',
+                                'slug' => 'abc-senior-accountant',
+                                'state' => 'Addis Ababa',
+                                'description' => '<p>CPA and audit experience.</p>',
+                                'date_published' => '2026-12-02T10:00:00Z',
+                                'date_expiry' => '2026-12-20T23:59:59Z',
+                                'company' => ['name' => 'Ethio Bank'],
+                                'catalogs' => [['name' => 'Accounting & Finance']],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $ethioHtml = '<html><body><script id="__NEXT_DATA__" type="application/json">' . $ethioNext . '</script></body></html>';
+
+        Http::fake([
+            'api.reliefweb.int/*' => Http::response(['status' => 403], 403),
+            'reliefweb.int/jobs/rss.xml*' => Http::response($rssXml, 200),
+            'unjobs.org/*' => Http::response($unHtml, 200),
+            'www.ethiojobs.net/*' => Http::sequence()
+                ->push($ethioHtml, 200)
+                ->push('<html></html>', 200),
+        ]);
+
+        $this->artisan('scrape:all')
+            ->expectsOutputToContain('Total new jobs saved: 3')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('jobs', 3);
     }
 }

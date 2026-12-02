@@ -9,16 +9,16 @@ class CleanExpiredJobs extends Command
 {
     protected $signature = 'jobs:clean-expired';
 
-    protected $description = 'Deactivate jobs whose application deadline has passed';
+    protected $description = 'Mark expired jobs as inactive';
 
     public function handle(): int
     {
         $updated = Job::where('is_active', true)
             ->whereNotNull('deadline')
-            ->where('deadline', '<', now()->toDateString())
+            ->where('deadline', '<', now()->subDays(7)->toDateString())
             ->update(['is_active' => false]);
 
-        $this->info("Marked {$updated} expired jobs as inactive.");
+        $this->info("Deactivated {$updated} expired jobs.");
 
         return self::SUCCESS;
     }

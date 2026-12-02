@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\CleanExpiredJobs;
+use App\Console\Commands\ScrapeAll;
 use App\Console\Commands\ScrapeEthiojobs;
 use App\Console\Commands\ScrapeReliefWeb;
 use App\Console\Commands\ScrapeUNJobs;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withCommands([
+        ScrapeAll::class,
         ScrapeReliefWeb::class,
         ScrapeEthiojobs::class,
         ScrapeUNJobs::class,

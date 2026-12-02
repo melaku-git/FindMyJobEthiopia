@@ -46,7 +46,7 @@ return [
             'rss_url' => 'https://reliefweb.int/jobs/rss.xml?country=87',
         ],
         'ethiojobs' => [
-            'url' => 'https://www.ethiojobs.net/search-results-jobs/',
+            'url' => 'https://www.ethiojobs.net/jobs',
         ],
         'unjobs' => [
             'url' => 'https://unjobs.org/duty_stations/add',

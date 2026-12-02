@@ -12,18 +12,18 @@ class JobClassifierService
      * @var array<string, list<string>>
      */
     private static array $keywordMap = [
-        'computer-science' => ['software', 'developer', 'programmer', 'information technology', 'ICT', 'web', 'mobile', 'database', 'network', 'system admin', 'data ', 'cyber', 'cloud', 'devops', 'frontend', 'backend'],
-        'accounting-finance' => ['accountant', 'finance', 'financial', 'audit', 'budget', 'treasury', 'controller', 'bookkeeping', 'tax', 'revenue', 'grant'],
-        'public-health' => ['health', 'medical', 'doctor', 'physician', 'epidemiol', 'nutrition', 'pharmacist', 'clinical', 'hospital', 'HIV', 'malaria', 'disease', 'sanitation', 'wash'],
-        'civil-engineering' => ['civil', 'construction', 'architect', 'structural', 'infrastructure', 'road', 'bridge', 'surveyor', 'urban', 'planning'],
-        'business-administration' => ['business', 'management', 'administration', 'MBA', 'operations', 'strategy', 'procurement', 'logistics', 'supply chain'],
-        'economics' => ['economist', 'economics', 'research', 'policy', 'statistics', 'analyst', 'macroeconomic', 'microeconomic'],
-        'electrical-engineering' => ['electrical', 'electronics', 'power', 'energy', 'electromechanical', 'telecommunication', 'telecom'],
-        'agriculture' => ['agriculture', 'agronomist', 'agroforestry', 'farming', 'crop', 'livestock', 'veterinary', 'food security', 'irrigation', 'rural'],
-        'education' => ['teacher', 'education', 'trainer', 'curriculum', 'school', 'training', 'learning', 'academic'],
-        'law' => ['lawyer', 'legal', 'attorney', 'law', 'compliance', 'judicial', 'paralegal', 'advocate'],
-        'social-science' => ['social', 'community', 'humanitarian', 'gender', 'protection', 'MEAL', 'monitoring', 'evaluation', 'sociology', 'psychology', 'livelihoods'],
-        'nursing' => ['nurse', 'nursing', 'midwife', 'midwifery', 'neonatal', 'ward'],
+        'computer-science' => ['software', 'developer', 'programmer', 'information technology', 'web developer', 'mobile', 'database', 'network admin', 'system admin', 'data analyst', 'cyber', 'cloud', 'devops', 'frontend', 'backend', 'fullstack', 'helpdesk', 'tech support'],
+        'accounting-finance' => ['accountant', 'finance officer', 'financial', 'audit', 'budget', 'treasury', 'controller', 'bookkeeping', 'tax', 'revenue', 'grant management', 'finance manager', 'finance'],
+        'public-health' => ['health officer', 'medical', 'doctor', 'physician', 'epidemiol', 'nutrition', 'pharmacist', 'clinical', 'hospital', 'HIV', 'malaria', 'disease', 'sanitation', 'public health', 'health educator', 'health'],
+        'civil-engineering' => ['civil engineer', 'construction', 'architect', 'structural', 'infrastructure', 'road', 'bridge', 'surveyor', 'urban planner', 'site engineer', 'sanitary engineer', 'civil'],
+        'business-administration' => ['business development', 'operations manager', 'administration', 'procurement officer', 'logistics', 'supply chain', 'office manager', 'admin assistant', 'executive assistant', 'business', 'management'],
+        'economics' => ['economist', 'economic', 'research analyst', 'policy analyst', 'statistics', 'macroeconomic', 'microeconomic', 'livelihood'],
+        'electrical-engineering' => ['electrical engineer', 'electronics', 'power engineer', 'energy', 'electromechanical', 'telecommunication engineer', 'telecom', 'electrical'],
+        'agriculture' => ['agriculture', 'agronomist', 'agroforestry', 'farming', 'crop', 'livestock', 'veterinary', 'food security', 'irrigation', 'rural development', 'agri'],
+        'education' => ['teacher', 'education officer', 'trainer', 'curriculum', 'school', 'training officer', 'learning', 'academic coordinator', 'education'],
+        'law' => ['lawyer', 'legal officer', 'attorney', 'compliance officer', 'judicial', 'paralegal', 'advocate', 'legal counsel', 'legal'],
+        'social-science' => ['social worker', 'community', 'humanitarian', 'gender officer', 'protection officer', 'monitoring', 'evaluation', 'sociology', 'psychosocial', 'case manager', 'livelihoods', 'social'],
+        'nursing' => ['nurse', 'nursing', 'midwife', 'midwifery', 'neonatal', 'ward nurse'],
         'human-resources' => ['human resource', 'human resources', 'talent', 'recruitment', 'personnel', 'staffing'],
     ];
 
@@ -34,6 +34,7 @@ class JobClassifierService
      */
     private static array $acronymMap = [
         'computer-science' => ['IT', 'ICT'],
+        'public-health' => ['WASH'],
         'human-resources' => ['HR'],
         'social-science' => ['MEAL'],
     ];
@@ -56,7 +57,7 @@ class JobClassifierService
             $score = 0;
             foreach ($keywords as $keyword) {
                 if (stripos($title, $keyword) !== false) {
-                    $score += 3;
+                    $score += 5;
                 } elseif (stripos($bodyText, $keyword) !== false) {
                     $score += 1;
                 }
@@ -64,7 +65,7 @@ class JobClassifierService
             foreach (self::$acronymMap[$slug] ?? [] as $acronym) {
                 $pattern = '/\b' . preg_quote($acronym, '/') . '\b/';
                 if (preg_match($pattern, $title)) {
-                    $score += 3;
+                    $score += 5;
                 } elseif (preg_match($pattern, $bodyText)) {
                     $score += 1;
                 }
