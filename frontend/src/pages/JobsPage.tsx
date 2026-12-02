@@ -39,7 +39,7 @@ export const JobsPage: React.FC = () => {
     return undefined;
   }, [rawCategoryId, slugParam, departmentName, categories]);
 
-  const { data: jobsData, isLoading } = useQuery({
+  const { data: jobsData, isLoading, isError } = useQuery({
     queryKey: ['jobs', resolvedCategoryId, sector, freshGrad],
     queryFn: () =>
       fetchJobs({
@@ -189,6 +189,14 @@ export const JobsPage: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        ) : isError ? (
+          <div className="text-center py-20 px-4">
+            <p className="text-5xl mb-4">⚠️</p>
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">Unable to load vacancies</h3>
+            <p className="text-gray-500 mb-6 text-sm">
+              Could not fetch jobs from the backend API. Make sure the backend server and database are running.
+            </p>
           </div>
         ) : grouped.length === 0 ? (
           <div className="text-center py-20 px-4">
