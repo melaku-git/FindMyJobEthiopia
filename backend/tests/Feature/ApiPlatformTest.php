@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Job;
+use App\Models\User;
+use Database\Seeders\CategorySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class ApiPlatformTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_categories_endpoint_returns_seeded_categories(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $response = $this->getJson('/api/categories');
+
+        $response->assertOk()
+            ->assertJsonCount(12)
+            ->assertJsonFragment(['slug' => 'computer-science']);
+    }
+
+    public function test_jobs_listing_filters_and_show_increment_view_count(): void
+    {
+        $this->seed(CategorySeeder::class);
+        $csCategory = Category::where('slug', 'computer-science')->firstOrFail();
+
+        $activeJob = Job::create([
+            'external_id' => 'rw-1',
+            'source' => 'reliefweb',
+            'source_url' => 'https://reliefweb.int/job/1',
+            'title' => 'Junior Software Engineer',
+            'organization_name' => 'UNDP Ethiopia',
+            'category_id' => $csCategory->id,
+            'location' => 'Addis Ababa, Ethiopia',
+            'sector' => 'UN',
+            'experience_required' => 'Fresh Graduate',
+            'qualification_required' => "Bachelor's Degree",
+            'deadline' => now()->addDays(10)->toDateString(),
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        Job::create([
+            'external_id' => 'rw-expired',
+            'source' => 'reliefweb',
+            'source_url' => 'https://reliefweb.int/job/2',
+            'title' => 'Expired Role',
+            'organization_name' => 'Old Org',
+            'deadline' => now()->subDays(2)->toDateString(),
+            'posted_at' => now()->subDays(10)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $response = $this->getJson('/api/jobs?fresh_graduate=true&sector=UN&search=Software');
+
+        $response->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $activeJob->id);
+
+        $detail = $this->getJson("/api/jobs/{$activeJob->id}");
+        $detail->assertOk()->assertJsonPath('view_count', 1);
+    }
+
+    public function test_auth_profile_saved_jobs_and_notifications_require_sanctum(): void
+    {
+        $this->getJson('/api/user')->assertStatus(401);
+        $this->getJson('/api/saved-jobs')->assertStatus(401);
+
+        $register = $this->postJson('/api/register', [
+            'name' => 'Dawit Tadesse',
+            'email' => 'dawit@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'department' => 'Computer Science & IT',
+        ]);
+
+        $register->assertStatus(201)->assertJsonStructure(['user', 'token']);
+        $token = $register->json('token');
+
+        $job = Job::create([
+            'source' => 'reliefweb',
+            'source_url' => 'https://reliefweb.int/job/99',
+            'title' => 'Full Stack Developer',
+            'organization_name' => 'Tech Ethiopia',
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->withToken($token)
+            ->postJson("/api/saved-jobs/{$job->id}")
+            ->assertStatus(201);
+
+        $this->withToken($token)
+            ->getJson('/api/saved-jobs')
+            ->assertOk()
+            ->assertJsonCount(1);
+
+        $this->withToken($token)
+            ->deleteJson("/api/saved-jobs/{$job->id}")
+            ->assertOk();
+
+        $this->withToken($token)
+            ->putJson('/api/user', [
+                'telegram_chat_id' => '987654321',
+                'notify_telegram' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('telegram_chat_id', '987654321');
+    }
+
+    public function test_guest_subscription_endpoint(): void
+    {
+        $this->seed(CategorySeeder::class);
+        $category = Category::firstOrFail();
+
+        $response = $this->postJson('/api/subscribe', [
+            'email' => 'guest@example.com',
+            'category_id' => $category->id,
+            'qualification' => "Bachelor's Degree",
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('subscription.email', 'guest@example.com');
+    }
+
+    public function test_reliefweb_scraper_command_saves_jobs_and_avoids_duplicates(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Mail::fake();
+
+        Http::fake([
+            'api.reliefweb.int/*' => Http::response([
+                'totalCount' => 1,
+                'data' => [
+                    [
+                        'id' => '4001234',
+                        'fields' => [
+                            'title' => 'Software & Data Systems Officer',
+                            'body' => 'Bachelor degree required, 0-2 years experience.',
+                            'source' => [['name' => 'UNICEF Ethiopia']],
+                            'city' => [['name' => 'Addis Ababa']],
+                            'url' => 'https://reliefweb.int/job/4001234',
+                            'date' => [
+                                'created' => now()->toIso8601String(),
+                                'closing' => now()->addDays(14)->toIso8601String(),
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('scrape:reliefweb')
+            ->expectsOutputToContain('Saved 1 new jobs.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('jobs', [
+            'source' => 'reliefweb',
+            'external_id' => '4001234',
+            'organization_name' => 'UNICEF Ethiopia',
+        ]);
+
+        // Second run should detect duplicate and save 0
+        $this->artisan('scrape:reliefweb')
+            ->expectsOutputToContain('Saved 0 new jobs.')
+            ->assertExitCode(0);
+    }
+
+    public function test_clean_expired_jobs_command_deactivates_expired_jobs(): void
+    {
+        $expired = Job::create([
+            'source' => 'reliefweb',
+            'source_url' => 'https://reliefweb.int/job/old',
+            'title' => 'Expired Job',
+            'organization_name' => 'Org',
+            'deadline' => now()->subDay()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->artisan('jobs:clean-expired')->assertExitCode(0);
+
+        $this->assertFalse($expired->fresh()->is_active);
+    }
+}

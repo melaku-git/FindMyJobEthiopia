@@ -1,0 +1,74 @@
+import type { Category } from './category';
+
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  website: string | null;
+  type: 'NGO' | 'UN' | 'Government' | 'Private' | 'International';
+}
+
+export interface Job {
+  id: number;
+  external_id: string | null;
+  title: string;
+  organization_name: string;
+  organization?: Organization | null;
+  category: Category | null;
+  location: string | null;
+  sector: 'NGO' | 'UN' | 'Government' | 'Private' | 'International' | null;
+  job_type: string;
+  qualification_required: string | null;
+  experience_required: string | null;
+  salary: string | null;
+  deadline: string | null;
+  posted_at: string | null;
+  source_url: string;
+  source: string;
+  is_verified: boolean;
+  view_count: number;
+  description: string | null;
+  requirements: string | null;
+}
+
+export interface JobFilters {
+  category?: number;
+  sector?: string;
+  qualification?: string;
+  experience?: string;
+  location?: string;
+  fresh_graduate?: boolean;
+  search?: string;
+  sort_by?: string;
+  sort_dir?: 'asc' | 'desc';
+  page?: number;
+  per_page?: number;
+}
+
+export interface PaginatedJobs {
+  data: Job[];
+  current_page: number;
+  last_page: number;
+  total: number;
+  per_page: number;
+}
+
+export interface SavedJobItem {
+  id: number;
+  user_id: number;
+  job_id: number;
+  created_at: string;
+  job: Job;
+}
+
+export interface NotificationLogItem {
+  id: number;
+  user_id: number;
+  job_id: number;
+  channel: 'email' | 'telegram';
+  sent_at: string;
+  job: Job;
+}
+
+export type { Category };
