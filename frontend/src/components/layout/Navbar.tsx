@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
@@ -58,6 +58,20 @@ export const Navbar: React.FC = () => {
     setMenuOpen(false);
   };
 
+  const desktopTabClass = ({ isActive }: { isActive: boolean }) =>
+    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 ${
+      isActive
+        ? 'bg-brand-blue-light/80 text-brand-blue'
+        : 'text-slate-600 hover:text-brand-blue hover:bg-slate-100/80'
+    }`;
+
+  const mobileTabClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
+      isActive
+        ? 'bg-brand-blue-light/80 text-brand-blue'
+        : 'text-slate-700 hover:text-brand-blue hover:bg-slate-100/80'
+    }`;
+
   return (
     <nav className="bg-white border-b border-slate-200/80 sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4">
@@ -69,15 +83,15 @@ export const Navbar: React.FC = () => {
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-6">
-            <Link to="/" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+          <div className="hidden md:flex items-center gap-1.5">
+            <NavLink to="/" end className={desktopTabClass}>
               Home
-            </Link>
+            </NavLink>
 
-            <div className="relative flex items-center gap-1.5" ref={popupRef}>
-              <Link to="/for-you" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
-                For You
-              </Link>
+            <div className="relative flex items-center gap-1" ref={popupRef}>
+              <NavLink to="/for-you" className={desktopTabClass}>
+                <span>For You</span>
+              </NavLink>
               {isAuthenticated && recentJobs.length > 0 && (
                 <button
                   type="button"
@@ -102,38 +116,38 @@ export const Navbar: React.FC = () => {
               )}
             </div>
 
-            <Link to="/jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+            <NavLink to="/jobs" className={desktopTabClass}>
               Browse Jobs
-            </Link>
+            </NavLink>
             {isAuthenticated ? (
               <>
-                <Link to="/saved-jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium inline-flex items-center gap-1.5">
+                <NavLink to="/saved-jobs" className={desktopTabClass}>
                   <span>Saved Jobs</span>
                   {savedJobs.length > 0 && (
-                    <span className="text-[11px] font-semibold bg-brand-blue-light text-brand-blue px-1.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-semibold bg-brand-blue-light text-brand-blue px-1.5 py-0.5 rounded-full leading-none">
                       {savedJobs.length}
                     </span>
                   )}
-                </Link>
-                <Link to="/profile" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+                </NavLink>
+                <NavLink to="/profile" className={desktopTabClass}>
                   My Profile
-                </Link>
+                </NavLink>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-sm text-red-600 hover:text-red-700 font-medium"
+                  className="px-3 py-1.5 rounded-lg text-sm text-red-600 hover:text-red-700 hover:bg-red-50 font-medium transition-colors duration-150 cursor-pointer"
                 >
                   Logout
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+                <NavLink to="/login" className={desktopTabClass}>
                   Sign In
-                </Link>
+                </NavLink>
                 <Link
                   to="/register"
-                  className="bg-brand-blue text-white text-sm font-medium px-3.5 py-2 rounded-lg hover:bg-brand-blue-dark transition-colors"
+                  className="bg-brand-blue text-white text-sm font-medium px-3.5 py-1.5 rounded-lg hover:bg-brand-blue-dark transition-colors duration-150"
                 >
                   Get Alerts
                 </Link>
@@ -145,7 +159,7 @@ export const Navbar: React.FC = () => {
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -153,78 +167,62 @@ export const Navbar: React.FC = () => {
 
         {menuOpen && (
           <div className="md:hidden border-t border-slate-100 py-2.5 space-y-1">
-            <Link
-              to="/"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-            >
-              <Home className="w-4 h-4 text-slate-400" /> Home
-            </Link>
-            <Link
-              to="/for-you"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-            >
+            <NavLink to="/" end onClick={() => setMenuOpen(false)} className={mobileTabClass}>
               <span className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-slate-400" /> For You
+                <Home className="w-4 h-4 opacity-70" /> Home
+              </span>
+            </NavLink>
+            <NavLink to="/for-you" onClick={() => setMenuOpen(false)} className={mobileTabClass}>
+              <span className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 opacity-70" /> For You
               </span>
               {isAuthenticated && recentJobs.length > 0 && (
                 <span className="text-[10px] font-bold bg-red-600 text-white px-1.5 py-0.5 rounded-full leading-none">
                   {recentJobs.length > 99 ? '99+' : recentJobs.length}
                 </span>
               )}
-            </Link>
-            <Link
-              to="/jobs"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-            >
-              <Briefcase className="w-4 h-4 text-slate-400" /> Browse Jobs
-            </Link>
+            </NavLink>
+            <NavLink to="/jobs" onClick={() => setMenuOpen(false)} className={mobileTabClass}>
+              <span className="flex items-center gap-2.5">
+                <Briefcase className="w-4 h-4 opacity-70" /> Browse Jobs
+              </span>
+            </NavLink>
             {isAuthenticated ? (
               <>
-                <Link
-                  to="/saved-jobs"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-                >
+                <NavLink to="/saved-jobs" onClick={() => setMenuOpen(false)} className={mobileTabClass}>
                   <span className="flex items-center gap-2.5">
-                    <Bookmark className="w-4 h-4 text-slate-400" /> Saved Jobs
+                    <Bookmark className="w-4 h-4 opacity-70" /> Saved Jobs
                   </span>
                   {savedJobs.length > 0 && (
                     <span className="text-xs font-semibold bg-brand-blue-light text-brand-blue px-2 py-0.5 rounded-full">
                       {savedJobs.length}
                     </span>
                   )}
-                </Link>
-                <Link
-                  to="/profile"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-                >
-                  <User className="w-4 h-4 text-slate-400" /> My Profile
-                </Link>
+                </NavLink>
+                <NavLink to="/profile" onClick={() => setMenuOpen(false)} className={mobileTabClass}>
+                  <span className="flex items-center gap-2.5">
+                    <User className="w-4 h-4 opacity-70" /> My Profile
+                  </span>
+                </NavLink>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex items-center gap-2.5 w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg font-medium"
+                  className="flex items-center gap-2.5 w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg font-medium transition-colors duration-150 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" /> Logout
                 </button>
               </>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-                >
-                  <LogIn className="w-4 h-4 text-slate-400" /> Sign In
-                </Link>
+                <NavLink to="/login" onClick={() => setMenuOpen(false)} className={mobileTabClass}>
+                  <span className="flex items-center gap-2.5">
+                    <LogIn className="w-4 h-4 opacity-70" /> Sign In
+                  </span>
+                </NavLink>
                 <Link
                   to="/register"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 mx-3 mt-2 bg-brand-blue text-white text-sm font-medium px-4 py-2.5 rounded-lg hover:bg-brand-blue-dark"
+                  className="flex items-center justify-center gap-2 mx-3 mt-2 bg-brand-blue text-white text-sm font-medium px-4 py-2.5 rounded-lg hover:bg-brand-blue-dark transition-colors"
                 >
                   <Bell className="w-4 h-4" /> Get Alerts
                 </Link>

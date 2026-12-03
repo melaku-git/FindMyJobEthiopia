@@ -25,10 +25,10 @@ export const Sidebar: React.FC = () => {
   const recentCount = getRecentVacancies(recentForYouData?.data ?? []).length;
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+    `flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 ${
       isActive
-        ? 'bg-brand-blue-light text-brand-blue'
-        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+        ? 'bg-brand-blue-light/80 text-brand-blue'
+        : 'text-slate-600 hover:text-brand-blue hover:bg-slate-100/80'
     }`;
 
   const activeChannels = [
