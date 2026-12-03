@@ -18,7 +18,7 @@ import { RecentVacanciesPopup } from '../jobs/RecentVacanciesPopup';
 import { useAuthStore } from '../../store/authStore';
 
 export const Navbar: React.FC = () => {
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isAuthenticated, logout } = useAuthStore();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
@@ -62,19 +62,12 @@ export const Navbar: React.FC = () => {
     <nav className="bg-white border-b border-slate-200/80 sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
-          <div className="flex items-center gap-3 min-w-0">
-            {isAuthenticated && user && (
-              <span className="text-xs text-slate-500 font-medium border-r border-slate-200 pr-3 truncate max-w-[140px] sm:max-w-xs">
-                Hi, {user.name}
-              </span>
-            )}
-            <Link to="/" className="flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight shrink-0">
-              <img src="/logo.svg" alt="FindMyJob Ethiopia" className="w-6 h-6" />
-              <span className="text-slate-900">
-                FindMyJob <span className="text-brand-blue">Ethiopia</span>
-              </span>
-            </Link>
-          </div>
+          <Link to="/" className="flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight shrink-0">
+            <img src="/logo.svg" alt="FindMyJob Ethiopia" className="w-6 h-6" />
+            <span className="text-slate-900">
+              FindMyJob <span className="text-brand-blue">Ethiopia</span>
+            </span>
+          </Link>
 
           <div className="hidden md:flex items-center gap-6">
             <Link to="/" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
