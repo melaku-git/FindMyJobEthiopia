@@ -6,9 +6,11 @@ use App\Models\Category;
 use App\Models\Job;
 use App\Models\NotificationLog;
 use App\Models\User;
-use App\Notifications\NewJobMatchNotification;
+use App\Notifications\DigestJobMatchNotification;
 use App\Services\TelegramNotificationService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 class SendDailyDigest extends Command
 {
@@ -48,40 +50,54 @@ class SendDailyDigest extends Command
                 ? Category::whereIn('name', $departments)->orWhereIn('slug', $departments)->pluck('id')->all()
                 : [];
 
-            $matching = $recentJobs->filter(function (Job $job) use ($categoryIds) {
-                if ($categoryIds === []) {
+            $matching = $recentJobs->filter(function (Job $job) use ($departments, $categoryIds) {
+                if ($departments === []) {
                     return true;
                 }
+                if (in_array($job->category_id, $categoryIds, true)) {
+                    return true;
+                }
+                foreach ($departments as $dept) {
+                    if (stripos($job->title, $dept) !== false || stripos((string) $job->description, $dept) !== false) {
+                        return true;
+                    }
+                }
 
-                return in_array($job->category_id, $categoryIds, true);
-            })->take(10);
+                return false;
+            })->take(15);
 
             if ($matching->isEmpty()) {
                 continue;
             }
 
             if ($user->notify_email) {
-                $firstNew = $matching->first(fn (Job $j) => ! NotificationLog::where('user_id', $user->id)
+                $unsentEmailJobs = $matching->filter(fn (Job $j) => ! NotificationLog::where('user_id', $user->id)
                     ->where('job_id', $j->id)
                     ->where('channel', 'email')
                     ->exists());
 
-                if ($firstNew) {
-                    $user->notify(new NewJobMatchNotification($firstNew));
-                    NotificationLog::create([
-                        'user_id' => $user->id,
-                        'job_id' => $firstNew->id,
-                        'channel' => 'email',
-                        'sent_at' => now(),
-                    ]);
-                    $sentCount++;
+                if ($unsentEmailJobs->isNotEmpty()) {
+                    try {
+                        Notification::sendNow($user, new DigestJobMatchNotification($unsentEmailJobs));
+                        foreach ($unsentEmailJobs as $job) {
+                            NotificationLog::create([
+                                'user_id' => $user->id,
+                                'job_id' => $job->id,
+                                'channel' => 'email',
+                                'sent_at' => now(),
+                            ]);
+                        }
+                        $sentCount++;
+                    } catch (\Throwable $e) {
+                        Log::warning("Daily email digest failed for user {$user->id}: " . $e->getMessage());
+                    }
                 }
             }
 
             if ($user->notify_telegram && ! empty($user->telegram_chat_id)) {
                 $lines = ["<b>Daily Job Digest ({$since})</b>\n"];
                 $unsentJobs = [];
-                foreach ($matching->take(5) as $job) {
+                foreach ($matching->take(8) as $job) {
                     $exists = NotificationLog::where('user_id', $user->id)
                         ->where('job_id', $job->id)
                         ->where('channel', 'telegram')
@@ -94,16 +110,23 @@ class SendDailyDigest extends Command
                     }
                 }
 
-                if ($unsentJobs !== [] && $telegram->sendMessage($user->telegram_chat_id, implode("\n", $lines))) {
-                    foreach ($unsentJobs as $job) {
-                        NotificationLog::create([
-                            'user_id' => $user->id,
-                            'job_id' => $job->id,
-                            'channel' => 'telegram',
-                            'sent_at' => now(),
-                        ]);
+                if ($unsentJobs !== []) {
+                    try {
+                        if ($telegram->sendMessage($user->telegram_chat_id, implode("\n", $lines))) {
+                            foreach ($unsentJobs as $job) {
+                                NotificationLog::create([
+                                    'user_id' => $user->id,
+                                    'job_id' => $job->id,
+                                    'channel' => 'telegram',
+                                    'sent_at' => now(),
+                                ]);
+                            }
+                            $sentCount++;
+                        }
+                        usleep(40000);
+                    } catch (\Throwable $e) {
+                        Log::warning("Daily Telegram digest failed for user {$user->id}: " . $e->getMessage());
                     }
-                    $sentCount++;
                 }
             }
         }

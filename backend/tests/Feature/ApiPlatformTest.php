@@ -9,6 +9,7 @@ use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ApiPlatformTest extends TestCase
@@ -221,6 +222,78 @@ class ApiPlatformTest extends TestCase
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $multiUser->id,
             'job_id' => $csJob->id,
+            'channel' => 'email',
+        ]);
+    }
+
+    public function test_daily_digest_sends_batched_email_and_telegram_to_multiple_users(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Mail::fake();
+        Notification::fake();
+
+        $cs = Category::where('slug', 'computer-science')->firstOrFail();
+
+        $job1 = Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/digest-1',
+            'title' => 'Cloud Security Engineer',
+            'organization_name' => 'Ethio Cloud',
+            'category_id' => $cs->id,
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $job2 = Job::create([
+            'source' => 'geezjobs',
+            'source_url' => 'https://geezjobs.com/job/digest-2',
+            'title' => 'IT Support Analyst',
+            'organization_name' => 'Addis Bank',
+            'category_id' => $cs->id,
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $userA = User::factory()->create([
+            'department' => 'Computer Science & IT',
+            'departments' => ['Computer Science & IT'],
+            'notify_email' => true,
+            'notify_telegram' => true,
+            'telegram_chat_id' => '111222333',
+            'alert_frequency' => 'daily',
+        ]);
+
+        $userB = User::factory()->create([
+            'department' => 'Cloud Security',
+            'departments' => ['Cloud Security'],
+            'notify_email' => true,
+            'notify_telegram' => false,
+            'alert_frequency' => 'daily',
+        ]);
+
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+        Http::fake([
+            'api.telegram.org/botfake-bot-token/sendMessage' => Http::response(['ok' => true], 200),
+        ]);
+
+        $this->artisan('jobs:send-digest')->assertExitCode(0);
+
+        Notification::assertSentTo($userA, \App\Notifications\DigestJobMatchNotification::class);
+        Notification::assertSentTo($userB, \App\Notifications\DigestJobMatchNotification::class);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $userA->id,
+            'job_id' => $job1->id,
+            'channel' => 'telegram',
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $userA->id,
+            'job_id' => $job2->id,
+            'channel' => 'email',
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $userB->id,
+            'job_id' => $job1->id,
             'channel' => 'email',
         ]);
     }

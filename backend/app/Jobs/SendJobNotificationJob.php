@@ -10,6 +10,7 @@ use App\Notifications\NewJobMatchNotification;
 use App\Notifications\TelegramJobNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 class SendJobNotificationJob implements ShouldQueue
@@ -69,13 +70,17 @@ class SendJobNotificationJob implements ShouldQueue
                     ->exists();
 
                 if (! $alreadySent) {
-                    $user->notify(new NewJobMatchNotification($job));
-                    NotificationLog::create([
-                        'user_id' => $user->id,
-                        'job_id' => $job->id,
-                        'channel' => 'email',
-                        'sent_at' => now(),
-                    ]);
+                    try {
+                        $user->notify(new NewJobMatchNotification($job));
+                        NotificationLog::create([
+                            'user_id' => $user->id,
+                            'job_id' => $job->id,
+                            'channel' => 'email',
+                            'sent_at' => now(),
+                        ]);
+                    } catch (\Throwable $e) {
+                        Log::warning("Failed email alert for user {$user->id} (job {$job->id}): " . $e->getMessage());
+                    }
                 }
             }
 
@@ -86,14 +91,20 @@ class SendJobNotificationJob implements ShouldQueue
                     ->exists();
 
                 if (! $alreadySent) {
-                    $sent = (new TelegramJobNotification($job))->sendToTelegram($user->telegram_chat_id);
-                    if ($sent) {
-                        NotificationLog::create([
-                            'user_id' => $user->id,
-                            'job_id' => $job->id,
-                            'channel' => 'telegram',
-                            'sent_at' => now(),
-                        ]);
+                    try {
+                        $sent = (new TelegramJobNotification($job))->sendToTelegram($user->telegram_chat_id);
+                        if ($sent) {
+                            NotificationLog::create([
+                                'user_id' => $user->id,
+                                'job_id' => $job->id,
+                                'channel' => 'telegram',
+                                'sent_at' => now(),
+                            ]);
+                        }
+                        // Respect Telegram Bot API global rate limit (~30 msgs/sec)
+                        usleep(40000);
+                    } catch (\Throwable $e) {
+                        Log::warning("Failed Telegram alert for user {$user->id} (job {$job->id}): " . $e->getMessage());
                     }
                 }
             }
@@ -111,8 +122,12 @@ class SendJobNotificationJob implements ShouldQueue
             ->get();
 
         foreach ($subscriptions as $subscription) {
-            Notification::route('mail', $subscription->email)
-                ->notify(new NewJobMatchNotification($job));
+            try {
+                Notification::route('mail', $subscription->email)
+                    ->notify(new NewJobMatchNotification($job));
+            } catch (\Throwable $e) {
+                Log::warning("Failed guest subscription email ({$subscription->email}): " . $e->getMessage());
+            }
         }
     }
 }
