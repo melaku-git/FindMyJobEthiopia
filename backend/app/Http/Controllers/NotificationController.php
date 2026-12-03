@@ -9,6 +9,7 @@ use App\Notifications\NewJobMatchNotification;
 use App\Services\TelegramNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class NotificationController extends Controller
 {
@@ -30,7 +31,7 @@ class NotificationController extends Controller
         return response()->json([
             'telegram_configured' => $telegram->isConfigured(),
             'telegram_bot_username' => $botInfo['username'] ?? null,
-            'mail_configured' => config('mail.default') !== 'log',
+            'mail_configured' => $this->isMailConfigured(),
         ]);
     }
 
@@ -68,15 +69,20 @@ class NotificationController extends Controller
         ];
 
         if ($notifyEmail) {
-            try {
-                if ($sampleJob) {
-                    $user->notify(new NewJobMatchNotification($sampleJob));
+            if (! $this->isMailConfigured()) {
+                $results['email'] = 'not_configured';
+                $results['messages'][] = 'Email SMTP is not configured yet. Set MAIL_USERNAME, a Gmail App Password in MAIL_PASSWORD, and MAIL_ENCRYPTION=tls in backend/.env.';
+            } else {
+                try {
+                    if ($sampleJob) {
+                        Notification::sendNow($user, new NewJobMatchNotification($sampleJob));
+                    }
+                    $results['email'] = 'sent';
+                    $results['messages'][] = "Test email alert sent to {$user->email}.";
+                } catch (\Throwable $e) {
+                    $results['email'] = 'failed';
+                    $results['messages'][] = 'Email delivery failed: ' . $e->getMessage();
                 }
-                $results['email'] = 'sent';
-                $results['messages'][] = "Test email alert dispatched to {$user->email}.";
-            } catch (\Throwable $e) {
-                $results['email'] = 'failed';
-                $results['messages'][] = 'Email delivery failed: ' . $e->getMessage();
             }
         }
 
@@ -122,5 +128,30 @@ class NotificationController extends Controller
         }
 
         return response()->json($results);
+    }
+
+    private function isMailConfigured(): bool
+    {
+        $mailer = (string) config('mail.default', 'log');
+        if ($mailer === 'log') {
+            return false;
+        }
+        if ($mailer !== 'smtp') {
+            return true;
+        }
+
+        $username = trim((string) config('mail.mailers.smtp.username', ''));
+        $password = trim((string) config('mail.mailers.smtp.password', ''));
+
+        if ($username === '' || $password === '') {
+            return false;
+        }
+
+        $placeholders = ['your_email@gmail.com', 'your_gmail_app_password', 'your_app_password', 'null'];
+        if (in_array(strtolower($username), $placeholders, true) || in_array(strtolower($password), $placeholders, true)) {
+            return false;
+        }
+
+        return ! str_starts_with(strtolower($password), 'your_');
     }
 }

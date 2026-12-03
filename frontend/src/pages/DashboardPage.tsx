@@ -444,6 +444,11 @@ export const DashboardPage: React.FC = () => {
                   <p className="text-xs text-slate-500">
                     Delivered to <span className="font-medium text-slate-700">{form.email || activeUser?.email}</span>
                   </p>
+                  {notifStatus && !notifStatus.mail_configured && (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-md px-2.5 py-1.5 leading-relaxed">
+                      Server email SMTP credentials are not configured yet. Set <code className="font-mono">MAIL_USERNAME</code>, <code className="font-mono">MAIL_PASSWORD</code> (Gmail App Password), and <code className="font-mono">MAIL_ENCRYPTION=tls</code> in <code className="font-mono">backend/.env</code>.
+                    </p>
+                  )}
                   <label className="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
                     <input
                       type="checkbox"
