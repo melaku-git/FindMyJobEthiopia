@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Bell, CheckCircle2, Lock, Mail, Send } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
-import { JobCard } from '../components/jobs/JobCard';
 import { MultiDepartmentPicker } from '../components/common/MultiDepartmentPicker';
 import { PasswordInput } from '../components/common/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
-import { useCategories, useJobs } from '../hooks/useJobs';
+import { useCategories } from '../hooks/useJobs';
 import {
   fetchNotifications,
   fetchNotificationStatus,
@@ -15,7 +13,6 @@ import {
   sendMatchingNotifications,
   sendTestNotification,
 } from '../api/auth';
-import { fetchSavedJobs, removeSavedJob, saveJob } from '../api/jobs';
 
 const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
 const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ years'];
@@ -38,29 +35,6 @@ export const DashboardPage: React.FC = () => {
   const { data: notifStatus } = useQuery({
     queryKey: ['notification-status'],
     queryFn: fetchNotificationStatus,
-  });
-
-  const { data: savedJobs = [] } = useQuery({
-    queryKey: ['saved-jobs'],
-    queryFn: fetchSavedJobs,
-  });
-
-  const savedJobIds = useMemo(
-    () => new Set(savedJobs.map((s) => s.job_id)),
-    [savedJobs]
-  );
-
-  const toggleSaveMutation = useMutation({
-    mutationFn: async (jobId: number) => {
-      if (savedJobIds.has(jobId)) {
-        await removeSavedJob(jobId);
-      } else {
-        await saveJob(jobId);
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['saved-jobs'] });
-    },
   });
 
   const testNotificationMutation = useMutation({
@@ -90,30 +64,6 @@ export const DashboardPage: React.FC = () => {
     }
     return list;
   }, [activeUser]);
-
-  const { matchedCategoryIds, customKeywords } = useMemo(() => {
-    const ids: number[] = [];
-    const custom: string[] = [];
-
-    for (const dept of userDepartments) {
-      const cat = categories.find(
-        (c) => c.name.toLowerCase() === dept.toLowerCase() || c.slug === dept
-      );
-      if (cat) {
-        ids.push(cat.id);
-      } else {
-        custom.push(dept);
-      }
-    }
-
-    return { matchedCategoryIds: ids, customKeywords: custom };
-  }, [categories, userDepartments]);
-
-  const { data: recommendedJobs } = useJobs({
-    categories: matchedCategoryIds.length > 0 ? matchedCategoryIds.join(',') : undefined,
-    keywords: customKeywords.length > 0 ? customKeywords.join(',') : undefined,
-    per_page: 6,
-  });
 
   const [form, setForm] = useState({
     name: activeUser?.name ?? '',
@@ -567,35 +517,6 @@ export const DashboardPage: React.FC = () => {
               </button>
             </div>
           </form>
-
-          {/* Personalized Job Recommendations */}
-          <section>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h2 className="text-lg font-bold text-slate-900">For You</h2>
-              <Link
-                to="/for-you"
-                className="text-xs font-semibold text-brand-blue hover:underline"
-              >
-                Open For You feed
-              </Link>
-            </div>
-            {recommendedJobs && recommendedJobs.data.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {recommendedJobs.data.map((job) => (
-                  <JobCard
-                    key={job.id}
-                    job={job}
-                    isSaved={savedJobIds.has(job.id)}
-                    onToggleSave={(id) => toggleSaveMutation.mutate(id)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
-                No matching vacancies found yet for your selected professions.
-              </div>
-            )}
-          </section>
 
           {/* Recent Notifications */}
           <section className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
