@@ -26,8 +26,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [UserController::class, 'profile']);
     Route::put('/user', [UserController::class, 'update']);
+    Route::get('/jobs/for-you', [JobController::class, 'forYou']);
     Route::get('/saved-jobs', [SavedJobController::class, 'index']);
     Route::post('/saved-jobs/{jobId}', [SavedJobController::class, 'store'])->whereNumber('jobId');
+    Route::post('/saved-jobs/{jobId}/applied', [SavedJobController::class, 'toggleApplied'])->whereNumber('jobId');
     Route::delete('/saved-jobs/{jobId}', [SavedJobController::class, 'destroy'])->whereNumber('jobId');
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/status', [NotificationController::class, 'status']);

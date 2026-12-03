@@ -7,6 +7,15 @@ export const fetchJobs = async (filters: JobFilters): Promise<PaginatedJobs> => 
   return data;
 };
 
+export const fetchForYouJobs = async (params?: {
+  search?: string;
+  page?: number;
+  per_page?: number;
+}): Promise<PaginatedJobs> => {
+  const { data } = await api.get<PaginatedJobs>('/jobs/for-you', { params });
+  return data;
+};
+
 export const fetchJob = async (id: number): Promise<Job> => {
   const { data } = await api.get<Job>(`/jobs/${id}`);
   return data;
@@ -29,6 +38,11 @@ export const fetchSavedJobs = async (): Promise<SavedJobItem[]> => {
 
 export const saveJob = async (jobId: number): Promise<SavedJobItem> => {
   const { data } = await api.post<{ saved_job: SavedJobItem }>(`/saved-jobs/${jobId}`);
+  return data.saved_job;
+};
+
+export const toggleSavedJobApplied = async (jobId: number): Promise<SavedJobItem> => {
+  const { data } = await api.post<{ saved_job: SavedJobItem }>(`/saved-jobs/${jobId}/applied`);
   return data.saved_job;
 };
 

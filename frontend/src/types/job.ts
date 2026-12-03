@@ -75,6 +75,8 @@ export interface SavedJobItem {
   id: number;
   user_id: number;
   job_id: number;
+  applied_at?: string | null;
+  reminder_sent_at?: string | null;
   created_at: string;
   job: Job;
 }

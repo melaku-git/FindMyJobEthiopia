@@ -9,6 +9,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -46,6 +47,9 @@ export const Navbar: React.FC = () => {
           <div className="hidden md:flex items-center gap-6">
             <Link to="/" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
               Home
+            </Link>
+            <Link to="/for-you" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+              For You
             </Link>
             <Link to="/jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
               Browse Jobs
@@ -105,6 +109,13 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
             >
               <Home className="w-4 h-4 text-slate-400" /> Home
+            </Link>
+            <Link
+              to="/for-you"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
+            >
+              <Sparkles className="w-4 h-4 text-slate-400" /> For You
             </Link>
             <Link
               to="/jobs"

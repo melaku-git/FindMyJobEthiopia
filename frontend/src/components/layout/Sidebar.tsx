@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, Bookmark, Briefcase, User } from 'lucide-react';
+import { Bell, Bookmark, Briefcase, Sparkles, User } from 'lucide-react';
 import { fetchSavedJobs } from '../../api/jobs';
 import { useAuthStore } from '../../store/authStore';
 
@@ -32,6 +32,11 @@ export const Sidebar: React.FC = () => {
       <NavLink to="/profile" className={linkClass} end>
         <span className="flex items-center gap-2.5">
           <User className="w-4 h-4" /> My Profile
+        </span>
+      </NavLink>
+      <NavLink to="/for-you" className={linkClass}>
+        <span className="flex items-center gap-2.5">
+          <Sparkles className="w-4 h-4" /> For You
         </span>
       </NavLink>
       <NavLink to="/saved-jobs" className={linkClass}>

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\JobFilterRequest;
 use App\Models\Job;
+use App\Services\JobMatcherService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class JobController extends Controller
 {
@@ -103,5 +106,46 @@ class JobController extends Controller
         $job->increment('view_count');
 
         return response()->json($job->fresh(['category', 'organization', 'jobSource:id,name,slug,base_url']));
+    }
+
+    public function forYou(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $cutoff = now()->subDays(1)->toDateString();
+
+        $query = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])
+            ->where('is_active', true)
+            ->where(function ($q) use ($cutoff) {
+                $q->whereNull('deadline')->orWhere('deadline', '>=', $cutoff);
+            });
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', '%' . $search . '%')
+                    ->orWhere('organization_name', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%');
+            });
+        }
+
+        $matched = $query->orderByDesc('posted_at')
+            ->orderByDesc('id')
+            ->limit(400)
+            ->get()
+            ->filter(fn (Job $job) => JobMatcherService::matchesUser($job, $user))
+            ->values();
+
+        $perPage = min(max((int) $request->input('per_page', 30), 1), 100);
+        $page = max((int) $request->input('page', 1), 1);
+
+        $paginator = new LengthAwarePaginator(
+            $matched->forPage($page, $perPage)->values(),
+            $matched->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return response()->json($paginator);
     }
 }

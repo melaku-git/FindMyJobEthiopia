@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Bell, CheckCircle2, Lock, Mail, Send } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
@@ -569,10 +570,15 @@ export const DashboardPage: React.FC = () => {
 
           {/* Personalized Job Recommendations */}
           <section>
-            <h2 className="text-lg font-bold text-slate-900 mb-3">
-              Recommended for You{' '}
-              {userDepartments.length > 0 ? `(${userDepartments.join(', ')})` : ''}
-            </h2>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className="text-lg font-bold text-slate-900">For You</h2>
+              <Link
+                to="/for-you"
+                className="text-xs font-semibold text-brand-blue hover:underline"
+              >
+                Open For You feed
+              </Link>
+            </div>
             {recommendedJobs && recommendedJobs.data.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {recommendedJobs.data.map((job) => (

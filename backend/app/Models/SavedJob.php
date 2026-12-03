@@ -12,7 +12,17 @@ class SavedJob extends Model
     protected $fillable = [
         'user_id',
         'job_id',
+        'applied_at',
+        'reminder_sent_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'applied_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {

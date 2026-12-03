@@ -117,11 +117,6 @@ export const HomePage: React.FC = () => {
     mutationFn: subscribeToAlerts,
   });
 
-  const totalLiveVacancies = useMemo(
-    () => categories.reduce((sum, c) => sum + (c.jobs_count ?? 0), 0),
-    [categories]
-  );
-
   const filtered = useMemo(() => {
     const trimmed = search.trim();
     if (!trimmed) {
@@ -172,17 +167,9 @@ export const HomePage: React.FC = () => {
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-3">
             Find<span className="text-brand-blue">My</span>Job Ethiopia
           </h1>
-          <p className="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-3">
+          <p className="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-8">
             Select your department or field of study to explore active vacancies across Ethiopia.
           </p>
-          {categories.length > 0 && (
-            <p className="inline-flex items-center gap-2 text-xs font-medium text-brand-blue bg-brand-blue-light/80 border border-blue-200/70 px-3.5 py-1 rounded-full mb-7">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>
-                {totalLiveVacancies > 0 ? `${totalLiveVacancies} active vacancies` : 'Live Ethiopian vacancies'} across {categories.length} fields · Scanned 24/7
-              </span>
-            </p>
-          )}
 
           {/* DEPARTMENT SEARCH INPUT */}
           <div className="relative max-w-xl mx-auto mb-8 z-50">

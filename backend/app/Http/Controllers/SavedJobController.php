@@ -34,6 +34,22 @@ class SavedJobController extends Controller
         ], 201);
     }
 
+    public function toggleApplied(Request $request, int $jobId): JsonResponse
+    {
+        $saved = SavedJob::where('user_id', $request->user()->id)
+            ->where('job_id', $jobId)
+            ->firstOrFail();
+
+        $saved->update([
+            'applied_at' => $saved->applied_at ? null : now(),
+        ]);
+
+        return response()->json([
+            'message' => $saved->applied_at ? 'Marked as applied.' : 'Marked as not applied.',
+            'saved_job' => $saved->fresh(['job.category', 'job.organization']),
+        ]);
+    }
+
     public function destroy(Request $request, int $jobId): JsonResponse
     {
         SavedJob::where('user_id', $request->user()->id)

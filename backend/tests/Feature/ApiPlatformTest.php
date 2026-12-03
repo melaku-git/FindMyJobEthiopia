@@ -539,4 +539,139 @@ XML;
 
         $this->assertDatabaseCount('jobs', 3);
     }
+
+    public function test_for_you_endpoint_requires_auth_and_returns_profile_matched_jobs(): void
+    {
+        $this->seed(CategorySeeder::class);
+        $itCategory = Category::where('slug', 'computer-science')->firstOrFail();
+        $econCategory = Category::where('slug', 'economics')->firstOrFail();
+
+        $this->getJson('/api/jobs/for-you')->assertUnauthorized();
+
+        $user = User::factory()->create([
+            'department' => 'Computer Science & IT',
+            'departments' => ['Computer Science & IT'],
+            'qualification' => "Bachelor's Degree",
+            'experience_level' => '0–2 years',
+        ]);
+
+        $matchingJob = Job::create([
+            'category_id' => $itCategory->id,
+            'title' => 'Junior Laravel Developer',
+            'organization_name' => 'Ethio Tech',
+            'location' => 'Addis Ababa',
+            'description' => 'Entry level PHP role.',
+            'qualification' => "Bachelor's Degree",
+            'experience_level' => '0–2 years',
+            'source_url' => 'https://example.com/jobs/for-you-1',
+            'source' => 'ethiojobs',
+            'is_active' => true,
+            'posted_at' => now()->toDateString(),
+            'deadline' => now()->addDays(10)->toDateString(),
+        ]);
+
+        Job::create([
+            'category_id' => $econCategory->id,
+            'title' => 'Senior Economist',
+            'organization_name' => 'Econ Corp',
+            'location' => 'Addis Ababa',
+            'description' => 'Senior economics role.',
+            'qualification' => "Master's Degree",
+            'experience_level' => '5+ years',
+            'source_url' => 'https://example.com/jobs/for-you-2',
+            'source' => 'ethiojobs',
+            'is_active' => true,
+            'posted_at' => now()->toDateString(),
+            'deadline' => now()->addDays(10)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($user)->getJson('/api/jobs/for-you');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matchingJob->id);
+    }
+
+    public function test_saved_job_applied_toggle_and_deadline_reminder_command(): void
+    {
+        $this->seed(CategorySeeder::class);
+        $category = Category::where('slug', 'computer-science')->firstOrFail();
+        Notification::fake();
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+        Http::fake([
+            'api.telegram.org/botfake-bot-token/sendMessage' => Http::response(['ok' => true, 'result' => ['message_id' => 1]], 200),
+        ]);
+
+        $user = User::factory()->create([
+            'department' => 'Computer Science & IT',
+            'departments' => ['Computer Science & IT'],
+            'notify_email' => true,
+            'notify_telegram' => true,
+            'telegram_chat_id' => '123456789',
+        ]);
+
+        $urgentUnappliedJob = Job::create([
+            'category_id' => $category->id,
+            'title' => 'Urgent Software Engineer',
+            'organization_name' => 'Addis Labs',
+            'location' => 'Addis Ababa',
+            'description' => 'Closing soon.',
+            'source_url' => 'https://example.com/jobs/urgent-1',
+            'source' => 'ethiojobs',
+            'is_active' => true,
+            'posted_at' => now()->subDays(3)->toDateString(),
+            'deadline' => now()->addDay()->toDateString(),
+        ]);
+
+        $urgentAppliedJob = Job::create([
+            'category_id' => $category->id,
+            'title' => 'Already Applied Engineer',
+            'organization_name' => 'Addis Labs',
+            'location' => 'Addis Ababa',
+            'description' => 'Already applied.',
+            'source_url' => 'https://example.com/jobs/applied-1',
+            'source' => 'ethiojobs',
+            'is_active' => true,
+            'posted_at' => now()->subDays(3)->toDateString(),
+            'deadline' => now()->addDay()->toDateString(),
+        ]);
+
+        $this->actingAs($user)->postJson("/api/saved-jobs/{$urgentUnappliedJob->id}")->assertCreated();
+        $this->actingAs($user)->postJson("/api/saved-jobs/{$urgentAppliedJob->id}")->assertCreated();
+
+        $this->actingAs($user)
+            ->postJson("/api/saved-jobs/{$urgentAppliedJob->id}/applied")
+            ->assertOk()
+            ->assertJsonPath('message', 'Marked as applied.');
+
+        $this->artisan('jobs:remind-saved')
+            ->expectsOutputToContain('Sent 1 saved-job deadline reminders.')
+            ->assertExitCode(0);
+
+        Notification::assertSentTo(
+            $user,
+            \App\Notifications\SavedJobDeadlineReminderNotification::class
+        );
+        Notification::assertCount(1);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $user->id,
+            'job_id' => $urgentUnappliedJob->id,
+            'channel' => 'email',
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $user->id,
+            'job_id' => $urgentUnappliedJob->id,
+            'channel' => 'telegram',
+        ]);
+        $this->assertDatabaseMissing('notification_logs', [
+            'user_id' => $user->id,
+            'job_id' => $urgentAppliedJob->id,
+        ]);
+
+        // Second run must not re-send already reminded jobs
+        $this->artisan('jobs:remind-saved')
+            ->expectsOutputToContain('Sent 0 saved-job deadline reminders.')
+            ->assertExitCode(0);
+    }
 }
