@@ -38,11 +38,6 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className="bg-white rounded-xl border border-slate-200 p-3 space-y-1 shadow-xs">
-      <NavLink to="/profile" className={linkClass} end>
-        <span className="flex items-center gap-2.5">
-          <User className="w-4 h-4" /> My Profile
-        </span>
-      </NavLink>
       <NavLink to="/for-you" className={linkClass}>
         <span className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4" /> For You
@@ -52,6 +47,11 @@ export const Sidebar: React.FC = () => {
             {recentCount > 99 ? '99+' : recentCount}
           </span>
         )}
+      </NavLink>
+      <NavLink to="/jobs" className={linkClass}>
+        <span className="flex items-center gap-2.5">
+          <Briefcase className="w-4 h-4" /> Browse All Jobs
+        </span>
       </NavLink>
       <NavLink to="/saved-jobs" className={linkClass}>
         <span className="flex items-center gap-2.5">
@@ -63,9 +63,9 @@ export const Sidebar: React.FC = () => {
           </span>
         )}
       </NavLink>
-      <NavLink to="/jobs" className={linkClass}>
+      <NavLink to="/profile" className={linkClass} end>
         <span className="flex items-center gap-2.5">
-          <Briefcase className="w-4 h-4" /> Browse All Jobs
+          <User className="w-4 h-4" /> My Profile
         </span>
       </NavLink>
       <div className="pt-2 px-3.5 text-xs text-slate-400 flex items-center gap-1.5">

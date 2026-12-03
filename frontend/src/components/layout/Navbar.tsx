@@ -107,9 +107,6 @@ export const Navbar: React.FC = () => {
             </Link>
             {isAuthenticated ? (
               <>
-                <Link to="/profile" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
-                  My Profile
-                </Link>
                 <Link to="/saved-jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium inline-flex items-center gap-1.5">
                   <span>Saved Jobs</span>
                   {savedJobs.length > 0 && (
@@ -117,6 +114,9 @@ export const Navbar: React.FC = () => {
                       {savedJobs.length}
                     </span>
                   )}
+                </Link>
+                <Link to="/profile" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+                  My Profile
                 </Link>
                 {user && <span className="text-xs text-slate-400">Hi, {user.name}</span>}
                 <button
@@ -185,13 +185,6 @@ export const Navbar: React.FC = () => {
             {isAuthenticated ? (
               <>
                 <Link
-                  to="/profile"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
-                >
-                  <User className="w-4 h-4 text-slate-400" /> My Profile
-                </Link>
-                <Link
                   to="/saved-jobs"
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
@@ -204,6 +197,13 @@ export const Navbar: React.FC = () => {
                       {savedJobs.length}
                     </span>
                   )}
+                </Link>
+                <Link
+                  to="/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
+                >
+                  <User className="w-4 h-4 text-slate-400" /> My Profile
                 </Link>
                 <button
                   type="button"
