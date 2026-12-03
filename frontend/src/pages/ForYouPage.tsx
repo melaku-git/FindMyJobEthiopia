@@ -5,13 +5,11 @@ import { RefreshCw, Search, Settings, Sparkles } from 'lucide-react';
 import {
   fetchForYouJobs,
   fetchSavedJobs,
-  getRecentVacancies,
   removeSavedJob,
   saveJob,
 } from '../api/jobs';
 import { fetchProfile } from '../api/auth';
 import { JobCard } from '../components/jobs/JobCard';
-import { RecentVacanciesPopup } from '../components/jobs/RecentVacanciesPopup';
 import { EmptyState } from '../components/common/EmptyState';
 import { useAuthStore } from '../store/authStore';
 
@@ -19,7 +17,6 @@ export const ForYouPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [popupDismissed, setPopupDismissed] = useState(false);
 
   const { data: profile } = useQuery({
     queryKey: ['profile'],
@@ -70,8 +67,7 @@ export const ForYouPage: React.FC = () => {
     },
   });
 
-  const jobs = useMemo(() => jobsData?.data ?? [], [jobsData]);
-  const recentJobs = useMemo(() => getRecentVacancies(jobs), [jobs]);
+  const jobs = jobsData?.data ?? [];
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -193,15 +189,6 @@ export const ForYouPage: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* Small Red Floating Pop-up Notification for Recently Released Vacancies */}
-      {recentJobs.length > 0 && !popupDismissed && (
-        <RecentVacanciesPopup
-          jobs={recentJobs}
-          onClose={() => setPopupDismissed(true)}
-          className="fixed bottom-4 right-4 z-50"
-        />
-      )}
     </div>
   );
 };
