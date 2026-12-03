@@ -159,15 +159,9 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/40 to-white overflow-x-hidden">
       {/* HERO SECTION */}
-      <section className="text-center px-4 pt-10 md:pt-14 pb-10">
+      <section className="text-center px-4 pt-8 md:pt-12 pb-10">
         <div className="max-w-3xl mx-auto">
-          <div className="mb-3">
-            <img src="/logo.svg" alt="FindMyJob Ethiopia" className="w-12 h-12 mx-auto" />
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-3">
-            Find<span className="text-brand-blue">My</span>Job Ethiopia
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-8">
+          <p className="text-slate-700 text-base sm:text-lg font-medium max-w-xl mx-auto mb-7">
             Select your department or field of study to explore active vacancies across Ethiopia.
           </p>
 
