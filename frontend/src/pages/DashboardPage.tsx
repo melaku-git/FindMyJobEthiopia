@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Bell, CheckCircle2, Lock, Mail, Send } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
 import { MultiDepartmentPicker } from '../components/common/MultiDepartmentPicker';
@@ -10,8 +10,6 @@ import {
   fetchNotifications,
   fetchNotificationStatus,
   fetchProfile,
-  sendMatchingNotifications,
-  sendTestNotification,
 } from '../api/auth';
 
 const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
@@ -20,7 +18,6 @@ const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ y
 export const DashboardPage: React.FC = () => {
   const { user, updateProfileMutation } = useAuth();
   const { data: categories = [] } = useCategories();
-  const queryClient = useQueryClient();
 
   const { data: profile } = useQuery({
     queryKey: ['profile'],
@@ -35,24 +32,6 @@ export const DashboardPage: React.FC = () => {
   const { data: notifStatus } = useQuery({
     queryKey: ['notification-status'],
     queryFn: fetchNotificationStatus,
-  });
-
-  const testNotificationMutation = useMutation({
-    mutationFn: sendTestNotification,
-    onSuccess: (res) => {
-      if (res.resolved_chat_id) {
-        setForm((prev) => ({ ...prev, telegram_chat_id: res.resolved_chat_id ?? prev.telegram_chat_id }));
-        queryClient.invalidateQueries({ queryKey: ['profile'] });
-      }
-    },
-  });
-
-  const sendMatchingMutation = useMutation({
-    mutationFn: sendMatchingNotifications,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
-    },
   });
 
   const activeUser = profile ?? user;
@@ -351,54 +330,14 @@ export const DashboardPage: React.FC = () => {
 
             {/* Notification Channels */}
             <div className="border-t border-slate-100 pt-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    <Send className="w-4 h-4 text-brand-blue" /> Notification Channels
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Use Email, Telegram, or both to get notified automatically when matching vacancies are found.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => sendMatchingMutation.mutate()}
-                    disabled={sendMatchingMutation.isPending}
-                    className="text-xs font-medium bg-brand-blue-light text-brand-blue hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
-                  >
-                    {sendMatchingMutation.isPending ? 'Sending...' : 'Send Matching Jobs Now'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      testNotificationMutation.mutate({
-                        notify_email: form.notify_email,
-                        notify_telegram: form.notify_telegram,
-                        telegram_chat_id: form.telegram_chat_id,
-                      })
-                    }
-                    disabled={testNotificationMutation.isPending}
-                    className="text-xs font-medium text-brand-blue border border-blue-200 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
-                  >
-                    {testNotificationMutation.isPending ? 'Testing...' : 'Send Test Alert'}
-                  </button>
-                </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                  <Send className="w-4 h-4 text-brand-blue" /> Notification Channels
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Use Email, Telegram, or both to get notified automatically when matching vacancies are found.
+                </p>
               </div>
-
-              {sendMatchingMutation.data && (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-800">
-                  {sendMatchingMutation.data.message}
-                </div>
-              )}
-
-              {testNotificationMutation.data && (
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 space-y-1">
-                  {testNotificationMutation.data.messages.map((msg, i) => (
-                    <p key={i}>{msg}</p>
-                  ))}
-                </div>
-              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Email Card */}
@@ -485,11 +424,11 @@ export const DashboardPage: React.FC = () => {
                           >
                             @{notifStatus.telegram_bot_username}
                           </a>{' '}
-                          on Telegram first, then enter your <code className="bg-slate-200/60 px-1 rounded">@username</code> or Chat ID and click Send Test Alert.
+                          on Telegram first, then enter your <code className="bg-slate-200/60 px-1 rounded">@username</code> or Chat ID and click Save Preferences.
                         </>
                       ) : (
                         <>
-                          Start our alert bot on Telegram (or get your numeric ID from <code className="bg-slate-200/60 px-1 rounded">@userinfobot</code>), enter it above, and click Send Test Alert.
+                          Start our alert bot on Telegram (or get your numeric ID from <code className="bg-slate-200/60 px-1 rounded">@userinfobot</code>), enter it above, and click Save Preferences.
                         </>
                       )}
                     </p>
