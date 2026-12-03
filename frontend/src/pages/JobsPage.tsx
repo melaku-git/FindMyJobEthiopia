@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
+  Bell,
   Bookmark,
   Building2,
   Clock,
@@ -22,6 +23,10 @@ import {
 import { useAuthStore } from '../store/authStore';
 import type { Category } from '../types/category';
 
+const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
+const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ years'];
+const LOCATIONS = ['Addis Ababa', 'Bahir Dar', 'Hawassa', 'Dire Dawa', 'Mekelle', 'Jimma', 'Adama', 'Remote'];
+
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -32,9 +37,13 @@ export const JobsPage: React.FC = () => {
   const slugParam = searchParams.get('slug');
   const departmentName = searchParams.get('departmentName') ?? 'All Departments';
   const sector = searchParams.get('sector');
+  const locationParam = searchParams.get('location');
+  const qualificationParam = searchParams.get('qualification');
+  const experienceParam = searchParams.get('experience');
+  const urlSearch = searchParams.get('search') ?? '';
   const freshGrad = searchParams.get('fresh_graduate') === 'true';
 
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
+  const [search, setSearch] = useState(urlSearch);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
@@ -92,11 +101,24 @@ export const JobsPage: React.FC = () => {
   }, [rawCategoryId, slugParam, departmentName, categories]);
 
   const { data: jobsData, isLoading, isError } = useQuery({
-    queryKey: ['jobs', resolvedCategoryId, sector, freshGrad],
+    queryKey: [
+      'jobs',
+      resolvedCategoryId,
+      sector,
+      locationParam,
+      qualificationParam,
+      experienceParam,
+      urlSearch,
+      freshGrad,
+    ],
     queryFn: () =>
       fetchJobs({
         category: resolvedCategoryId,
         sector: sector ?? undefined,
+        location: locationParam ?? undefined,
+        qualification: qualificationParam ?? undefined,
+        experience: experienceParam ?? undefined,
+        search: urlSearch || undefined,
         fresh_graduate: freshGrad || undefined,
         per_page: 200,
         sort_by: 'deadline',
@@ -126,6 +148,10 @@ export const JobsPage: React.FC = () => {
   const navigateWithFilters = (overrides: {
     sector?: string | null;
     fresh?: boolean;
+    location?: string | null;
+    qualification?: string | null;
+    experience?: string | null;
+    search?: string | null;
   }) => {
     const params = new URLSearchParams();
     if (resolvedCategoryId) params.set('category', String(resolvedCategoryId));
@@ -133,9 +159,17 @@ export const JobsPage: React.FC = () => {
 
     const nextSector = overrides.sector !== undefined ? overrides.sector : sector;
     const nextFresh = overrides.fresh !== undefined ? overrides.fresh : freshGrad;
+    const nextLocation = overrides.location !== undefined ? overrides.location : locationParam;
+    const nextQual = overrides.qualification !== undefined ? overrides.qualification : qualificationParam;
+    const nextExp = overrides.experience !== undefined ? overrides.experience : experienceParam;
+    const nextSearch = overrides.search !== undefined ? overrides.search : urlSearch;
 
     if (nextSector) params.set('sector', nextSector);
     if (nextFresh) params.set('fresh_graduate', 'true');
+    if (nextLocation) params.set('location', nextLocation);
+    if (nextQual) params.set('qualification', nextQual);
+    if (nextExp) params.set('experience', nextExp);
+    if (nextSearch) params.set('search', nextSearch);
 
     navigate(`/jobs?${params.toString()}`);
   };
@@ -157,6 +191,10 @@ export const JobsPage: React.FC = () => {
       month: 'short',
     });
   };
+
+  const hasActiveFilters = Boolean(
+    sector || freshGrad || locationParam || qualificationParam || experienceParam || urlSearch
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 overflow-x-hidden">
@@ -201,7 +239,7 @@ export const JobsPage: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search within results..."
+              placeholder="Search title or organization..."
               className="w-full min-h-[42px] border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue bg-slate-50 text-slate-900"
             />
           </div>
@@ -236,11 +274,72 @@ export const JobsPage: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Compact Location / Qualification / Experience filters */}
+          <div className="grid grid-cols-3 gap-2 mt-2">
+            <select
+              aria-label="Filter by location"
+              value={locationParam ?? ''}
+              onChange={(e) => navigateWithFilters({ location: e.target.value || null })}
+              className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-blue"
+            >
+              <option value="">All Locations</option>
+              {LOCATIONS.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by qualification"
+              value={qualificationParam ?? ''}
+              onChange={(e) => navigateWithFilters({ qualification: e.target.value || null })}
+              className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-blue"
+            >
+              <option value="">Any Degree</option>
+              {QUALIFICATIONS.map((q) => (
+                <option key={q} value={q}>
+                  {q}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by experience"
+              value={experienceParam ?? ''}
+              onChange={(e) => navigateWithFilters({ experience: e.target.value || null })}
+              className="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-blue"
+            >
+              <option value="">Any Experience</option>
+              {EXPERIENCE_LEVELS.map((exp) => (
+                <option key={exp} value={exp}>
+                  {exp}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
       {/* RESULTS GROUPED BY ORGANIZATION */}
-      <div className="max-w-4xl mx-auto px-4 py-5">
+      <div className="max-w-4xl mx-auto px-4 py-5 space-y-4">
+        {/* Alert CTA banner */}
+        <div className="bg-brand-blue-light/60 border border-blue-200/70 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-700">
+            <Bell className="w-4 h-4 text-brand-blue shrink-0" />
+            <span>
+              Want automatic Email &amp; Telegram alerts when new <strong>{departmentName}</strong> vacancies open?
+            </span>
+          </div>
+          <Link
+            to={isAuthenticated ? '/profile' : '/register'}
+            className="text-xs font-semibold text-brand-blue hover:underline shrink-0"
+          >
+            {isAuthenticated ? 'Configure in My Profile →' : 'Enable Free Alerts →'}
+          </Link>
+        </div>
+
         {isLoading ? (
           <div className="space-y-4">
             {[...Array(4)].map((_, i) => (
@@ -274,17 +373,24 @@ export const JobsPage: React.FC = () => {
             </div>
             <h3 className="text-lg font-semibold text-slate-900 mb-1">No vacancies found</h3>
             <p className="text-slate-500 mb-6 text-sm">
-              No jobs currently listed for <strong>{departmentName}</strong>.
+              No jobs currently match your filters for <strong>{departmentName}</strong>.
               <br />
-              Check back soon — listings update every 6 hours.
+              Our scanner checks 24/7 — enable alerts to get notified as soon as one opens.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              {(sector || freshGrad || search) && (
+              {(hasActiveFilters || search) && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearch('');
-                    navigateWithFilters({ sector: null, fresh: false });
+                    navigateWithFilters({
+                      sector: null,
+                      fresh: false,
+                      location: null,
+                      qualification: null,
+                      experience: null,
+                      search: null,
+                    });
                   }}
                   className="min-h-[42px] border border-slate-200 bg-white text-slate-700 px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-50"
                 >

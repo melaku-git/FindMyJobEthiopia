@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Job;
 use App\Models\JobSource;
+use App\Services\AlertDispatcherService;
 use App\Services\Scrapers\BaseScraper;
 use App\Services\Scrapers\EthiojobsScraper;
 use App\Services\Scrapers\GenericFeedScraper;
@@ -15,18 +16,20 @@ class ScrapeAll extends Command
 {
     protected $signature = 'scrape:all {--source= : Optional source slug to scrape}';
 
-    protected $description = 'Run all active job scrapers and populate the database';
+    protected $description = 'Run all active job scrapers, populate the database, and dispatch batched alerts';
 
     public function handle(
         ReliefWebScraper $reliefWeb,
         UNJobsScraper $unJobs,
         EthiojobsScraper $ethiojobs,
-        GenericFeedScraper $genericFeed
+        GenericFeedScraper $genericFeed,
+        AlertDispatcherService $alertDispatcher
     ): int {
         $this->info('========================================');
         $this->info('  FindMyJob Ethiopia — Running Scrapers');
         $this->info('========================================');
 
+        $startedAt = now();
         $total = 0;
         $sourceSlug = $this->option('source');
 
@@ -54,7 +57,7 @@ class ScrapeAll extends Command
                 $this->info("[{$num}] {$jobSource->name} ({$jobSource->slug})...");
 
                 try {
-                    $scraper = $this->resolveScraper($jobSource, $genericFeed);
+                    $scraper = $this->resolveScraper($jobSource, $genericFeed)->suppressNotifications(true);
                     $count = $scraper->scrape();
 
                     $jobSource->update([
@@ -73,6 +76,17 @@ class ScrapeAll extends Command
                     $this->error("   {$jobSource->name} failed: " . $e->getMessage());
                 }
             }
+        }
+
+        if ($total > 0) {
+            $newJobs = Job::with('category')
+                ->where('is_active', true)
+                ->where('created_at', '>=', $startedAt->subSecond())
+                ->orderByDesc('id')
+                ->get();
+
+            $alertsSent = $alertDispatcher->dispatchForJobs($newJobs, 'instant');
+            $this->info("Dispatched {$alertsSent} batched instant user/subscriber alerts.");
         }
 
         $this->newLine();
@@ -105,9 +119,9 @@ class ScrapeAll extends Command
     ): int {
         $total = 0;
         $sources = [
-            'Source 1: ReliefWeb' => $reliefWeb,
-            'Source 2: UN Jobs' => $unJobs,
-            'Source 3: Ethiojobs' => $ethiojobs,
+            'Source 1: ReliefWeb' => $reliefWeb->suppressNotifications(true),
+            'Source 2: UN Jobs' => $unJobs->suppressNotifications(true),
+            'Source 3: Ethiojobs' => $ethiojobs->suppressNotifications(true),
         ];
 
         foreach ($sources as $label => $scraper) {

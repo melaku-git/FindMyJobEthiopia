@@ -20,6 +20,8 @@ abstract class BaseScraper
 
     protected ?JobSource $jobSource = null;
 
+    protected bool $suppressPerJobNotifications = false;
+
     protected const VALID_SECTORS = ['NGO', 'UN', 'Government', 'Private', 'International'];
 
     protected const ETHIOPIAN_CITIES = [
@@ -56,6 +58,13 @@ abstract class BaseScraper
         if ($jobSource && $jobSource->slug !== '') {
             $this->source = $jobSource->slug;
         }
+
+        return $this;
+    }
+
+    public function suppressNotifications(bool $suppress = true): static
+    {
+        $this->suppressPerJobNotifications = $suppress;
 
         return $this;
     }
@@ -371,6 +380,10 @@ abstract class BaseScraper
 
     protected function notifySubscribers(Job $job): void
     {
+        if ($this->suppressPerJobNotifications) {
+            return;
+        }
+
         SendJobNotificationJob::dispatch($job->id);
     }
 }

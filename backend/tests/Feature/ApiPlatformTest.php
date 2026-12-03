@@ -279,7 +279,7 @@ class ApiPlatformTest extends TestCase
         $this->artisan('jobs:send-digest')->assertExitCode(0);
 
         Notification::assertSentTo($userA, \App\Notifications\DigestJobMatchNotification::class);
-        Notification::assertSentTo($userB, \App\Notifications\DigestJobMatchNotification::class);
+        Notification::assertSentTo($userB, \App\Notifications\NewJobMatchNotification::class);
 
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $userA->id,
@@ -295,6 +295,71 @@ class ApiPlatformTest extends TestCase
             'user_id' => $userB->id,
             'job_id' => $job1->id,
             'channel' => 'email',
+        ]);
+    }
+
+    public function test_job_matcher_respects_qualification_experience_and_location_and_batches_instant_alerts(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Notification::fake();
+
+        $cs = Category::where('slug', 'computer-science')->firstOrFail();
+
+        $entryAddisJob = Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/m-1',
+            'title' => 'Junior IT Assistant',
+            'organization_name' => 'Addis Tech',
+            'category_id' => $cs->id,
+            'location' => 'Addis Ababa, Ethiopia',
+            'qualification_required' => "Bachelor's Degree",
+            'experience_required' => 'Fresh Graduate',
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $seniorAddisJob = Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/m-2',
+            'title' => 'Principal Systems Architect',
+            'organization_name' => 'Addis Tech',
+            'category_id' => $cs->id,
+            'location' => 'Addis Ababa, Ethiopia',
+            'qualification_required' => 'PhD',
+            'experience_required' => '5+ years',
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $freshGradUser = User::factory()->create([
+            'department' => 'Computer Science & IT',
+            'departments' => ['Computer Science & IT'],
+            'qualification' => "Bachelor's Degree",
+            'experience_level' => 'Fresh Graduate',
+            'preferred_location' => 'Addis Ababa',
+            'notify_email' => true,
+            'notify_telegram' => false,
+            'alert_frequency' => 'instant',
+        ]);
+
+        $this->assertTrue(\App\Services\JobMatcherService::matchesUser($entryAddisJob, $freshGradUser));
+        $this->assertFalse(\App\Services\JobMatcherService::matchesUser($seniorAddisJob, $freshGradUser));
+
+        $sent = app(\App\Services\AlertDispatcherService::class)->dispatchForJobs(
+            collect([$entryAddisJob, $seniorAddisJob]),
+            'instant'
+        );
+
+        $this->assertSame(1, $sent);
+        Notification::assertSentTo($freshGradUser, \App\Notifications\NewJobMatchNotification::class);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $freshGradUser->id,
+            'job_id' => $entryAddisJob->id,
+            'channel' => 'email',
+        ]);
+        $this->assertDatabaseMissing('notification_logs', [
+            'user_id' => $freshGradUser->id,
+            'job_id' => $seniorAddisJob->id,
         ]);
     }
 
