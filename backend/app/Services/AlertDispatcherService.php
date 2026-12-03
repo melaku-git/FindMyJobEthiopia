@@ -43,18 +43,7 @@ class AlertDispatcherService
             ->get();
 
         foreach ($users as $user) {
-            $matching = $jobs->filter(fn (Job $job) => JobMatcherService::matchesUser($job, $user))->take(15);
-            if ($matching->isEmpty()) {
-                continue;
-            }
-
-            if ($user->notify_email) {
-                $sentCount += $this->sendEmailBatchToUser($user, $matching);
-            }
-
-            if ($user->notify_telegram && ! empty($user->telegram_chat_id)) {
-                $sentCount += $this->sendTelegramBatchToUser($user, $matching);
-            }
+            $sentCount += $this->dispatchForUser($user, $jobs);
         }
 
         if ($frequency === 'instant') {
@@ -62,6 +51,31 @@ class AlertDispatcherService
         }
 
         return $sentCount;
+    }
+
+    /**
+     * Dispatch batched Email & Telegram notifications for a specific user from candidate jobs.
+     *
+     * @param  Collection<int, Job>  $jobs
+     */
+    public function dispatchForUser(User $user, Collection $jobs, int $limit = 15): int
+    {
+        $matching = $jobs->filter(fn (Job $job) => JobMatcherService::matchesUser($job, $user))->take($limit);
+        if ($matching->isEmpty()) {
+            return 0;
+        }
+
+        $sent = 0;
+
+        if ($user->notify_email) {
+            $sent += $this->sendEmailBatchToUser($user, $matching);
+        }
+
+        if ($user->notify_telegram && ! empty($user->telegram_chat_id)) {
+            $sent += $this->sendTelegramBatchToUser($user, $matching);
+        }
+
+        return $sent;
     }
 
     /**
@@ -117,8 +131,20 @@ class AlertDispatcherService
         }
 
         try {
+            $target = trim((string) $user->telegram_chat_id);
+            if (! preg_match('/^-?\d+$/', $target)) {
+                $resolution = $this->telegram->resolveChatId($target);
+                if (! $resolution['resolved']) {
+                    return 0;
+                }
+                $target = $resolution['chat_id'];
+                if ($target !== $user->telegram_chat_id) {
+                    $user->update(['telegram_chat_id' => $target]);
+                }
+            }
+
             if ($unsent->count() === 1) {
-                $ok = (new TelegramJobNotification($unsent->first()))->sendToTelegram($user->telegram_chat_id);
+                $ok = (new TelegramJobNotification($unsent->first()))->sendToTelegram($target);
             } else {
                 $lines = ["<b>{$unsent->count()} New Matching Jobs — FindMyJob Ethiopia</b>\n"];
                 foreach ($unsent->take(8) as $job) {
@@ -127,7 +153,7 @@ class AlertDispatcherService
                     $deadline = $job->deadline?->format('Y-m-d') ?? 'Open';
                     $lines[] = "- <a href='{$job->source_url}'>{$title}</a> ({$org} · {$deadline})";
                 }
-                $ok = $this->telegram->sendMessage($user->telegram_chat_id, implode("\n", $lines));
+                $ok = $this->telegram->sendMessage($target, implode("\n", $lines));
             }
 
             if ($ok) {

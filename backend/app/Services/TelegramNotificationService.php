@@ -111,10 +111,12 @@ class TelegramNotificationService
         }
 
         $target = trim($chatId);
-        if (str_starts_with($target, '@')) {
+        if (! preg_match('/^-?\d+$/', $target)) {
             $resolved = $this->resolveChatId($target);
             if ($resolved['resolved']) {
                 $target = $resolved['chat_id'];
+            } else {
+                return false;
             }
         }
 

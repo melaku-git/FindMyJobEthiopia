@@ -32,4 +32,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/status', [NotificationController::class, 'status']);
     Route::post('/notifications/test', [NotificationController::class, 'sendTest']);
+    Route::post('/notifications/send-matching', [NotificationController::class, 'sendMatching']);
 });

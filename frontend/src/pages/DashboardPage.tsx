@@ -11,6 +11,7 @@ import {
   fetchNotifications,
   fetchNotificationStatus,
   fetchProfile,
+  sendMatchingNotifications,
   sendTestNotification,
 } from '../api/auth';
 import { fetchSavedJobs, removeSavedJob, saveJob } from '../api/jobs';
@@ -68,6 +69,14 @@ export const DashboardPage: React.FC = () => {
         setForm((prev) => ({ ...prev, telegram_chat_id: res.resolved_chat_id ?? prev.telegram_chat_id }));
         queryClient.invalidateQueries({ queryKey: ['profile'] });
       }
+    },
+  });
+
+  const sendMatchingMutation = useMutation({
+    mutationFn: sendMatchingNotifications,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
   });
 
@@ -329,8 +338,8 @@ export const DashboardPage: React.FC = () => {
                   }
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 >
-                  <option value="instant">Instant (every 6-hour sync)</option>
-                  <option value="daily">Daily Digest (one summary at 08:00 AM)</option>
+                  <option value="instant">Instant (every 2-hour 24/7 scan)</option>
+                  <option value="daily">Daily Digest (every morning at 08:00 AM)</option>
                 </select>
               </div>
             </div>
@@ -400,21 +409,37 @@ export const DashboardPage: React.FC = () => {
                     Use Email, Telegram, or both to get notified automatically when matching vacancies are found.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    testNotificationMutation.mutate({
-                      notify_email: form.notify_email,
-                      notify_telegram: form.notify_telegram,
-                      telegram_chat_id: form.telegram_chat_id,
-                    })
-                  }
-                  disabled={testNotificationMutation.isPending}
-                  className="text-xs font-medium text-brand-blue border border-blue-200 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
-                >
-                  {testNotificationMutation.isPending ? 'Testing...' : 'Send Test Alert'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => sendMatchingMutation.mutate()}
+                    disabled={sendMatchingMutation.isPending}
+                    className="text-xs font-medium bg-brand-blue-light text-brand-blue hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+                  >
+                    {sendMatchingMutation.isPending ? 'Sending...' : 'Send Matching Jobs Now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      testNotificationMutation.mutate({
+                        notify_email: form.notify_email,
+                        notify_telegram: form.notify_telegram,
+                        telegram_chat_id: form.telegram_chat_id,
+                      })
+                    }
+                    disabled={testNotificationMutation.isPending}
+                    className="text-xs font-medium text-brand-blue border border-blue-200 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+                  >
+                    {testNotificationMutation.isPending ? 'Testing...' : 'Send Test Alert'}
+                  </button>
+                </div>
               </div>
+
+              {sendMatchingMutation.data && (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-800">
+                  {sendMatchingMutation.data.message}
+                </div>
+              )}
 
               {testNotificationMutation.data && (
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 space-y-1">

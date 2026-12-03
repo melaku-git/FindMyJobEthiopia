@@ -135,6 +135,9 @@ class ApiPlatformTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['telegram_configured', 'telegram_bot_username', 'mail_configured']);
 
+        Mail::fake();
+        config(['mail.default' => 'array']);
+
         $this->withToken($token)
             ->postJson('/api/notifications/test')
             ->assertOk()
@@ -160,11 +163,16 @@ class ApiPlatformTest extends TestCase
             ->postJson('/api/notifications/test', [
                 'notify_email' => false,
                 'notify_telegram' => true,
-                'telegram_chat_id' => '@melaku_test',
+                'telegram_chat_id' => 'melaku_test',
             ])
             ->assertOk()
             ->assertJsonPath('telegram', 'sent')
             ->assertJsonPath('resolved_chat_id', '55443322');
+
+        $this->withToken($token)
+            ->postJson('/api/notifications/send-matching')
+            ->assertOk()
+            ->assertJsonStructure(['matched', 'sent_channels', 'message']);
     }
 
     public function test_jobs_endpoint_filters_by_multiple_categories_and_notifies_multi_department_users(): void

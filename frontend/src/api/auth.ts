@@ -63,3 +63,14 @@ export const sendTestNotification = async (payload?: {
   const { data } = await api.post<TestNotificationResponse>('/notifications/test', payload ?? {});
   return data;
 };
+
+export interface SendMatchingResponse {
+  matched: number;
+  sent_channels: number;
+  message: string;
+}
+
+export const sendMatchingNotifications = async (): Promise<SendMatchingResponse> => {
+  const { data } = await api.post<SendMatchingResponse>('/notifications/send-matching');
+  return data;
+};

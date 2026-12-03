@@ -67,7 +67,7 @@ class UserController extends Controller
 
         if (! empty($validated['telegram_chat_id'])) {
             $tgInput = trim((string) $validated['telegram_chat_id']);
-            if (str_starts_with($tgInput, '@') && $telegram->isConfigured()) {
+            if (! preg_match('/^-?\d+$/', $tgInput) && $telegram->isConfigured()) {
                 $resolution = $telegram->resolveChatId($tgInput);
                 if (! empty($resolution['resolved']) && ! empty($resolution['chat_id'])) {
                     $tgInput = (string) $resolution['chat_id'];

@@ -6,9 +6,12 @@ use App\Models\Category;
 use App\Models\Job;
 use App\Models\NotificationLog;
 use App\Notifications\NewJobMatchNotification;
+use App\Services\AlertDispatcherService;
+use App\Services\JobMatcherService;
 use App\Services\TelegramNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 class NotificationController extends Controller
@@ -130,6 +133,44 @@ class NotificationController extends Controller
         }
 
         return response()->json($results);
+    }
+
+    public function sendMatching(Request $request, AlertDispatcherService $dispatcher): JsonResponse
+    {
+        $user = $request->user();
+        $cutoff = now()->subDays(1)->toDateString();
+
+        $activeJobs = Job::with('category')
+            ->where('is_active', true)
+            ->where(function ($q) use ($cutoff) {
+                $q->whereNull('deadline')->orWhere('deadline', '>=', $cutoff);
+            })
+            ->orderByDesc('posted_at')
+            ->orderByDesc('id')
+            ->limit(250)
+            ->get();
+
+        $matchingCount = $activeJobs
+            ->filter(fn (Job $job) => JobMatcherService::matchesUser($job, $user))
+            ->count();
+
+        if ($matchingCount === 0) {
+            return response()->json([
+                'matched' => 0,
+                'sent_channels' => 0,
+                'message' => 'No active vacancies match your current profile filters yet. You will be alerted automatically when new matching roles open.',
+            ]);
+        }
+
+        $sentChannels = $dispatcher->dispatchForUser($user, $activeJobs, 10);
+
+        return response()->json([
+            'matched' => $matchingCount,
+            'sent_channels' => $sentChannels,
+            'message' => $sentChannels > 0
+                ? "Sent matching vacancies across {$sentChannels} notification channel(s)."
+                : 'You are already up to date with all currently matching vacancies.',
+        ]);
     }
 
     private function isMailConfigured(): bool
