@@ -25,11 +25,13 @@ class User extends Authenticatable
         'phone',
         'telegram_chat_id',
         'department',
+        'departments',
         'qualification',
         'experience_level',
         'preferred_location',
         'notify_email',
         'notify_telegram',
+        'alert_frequency',
     ];
 
     /**
@@ -52,9 +54,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'departments' => 'array',
             'notify_email' => 'boolean',
             'notify_telegram' => 'boolean',
         ];
+    }
+
+    /**
+     * Return all selected professions/departments without duplicates.
+     *
+     * @return list<string>
+     */
+    public function allDepartments(): array
+    {
+        $list = is_array($this->departments) ? $this->departments : [];
+        if ($this->department && ! in_array($this->department, $list, true)) {
+            array_unshift($list, $this->department);
+        }
+
+        return array_values(array_unique(array_filter(array_map('trim', $list))));
     }
 
     public function savedJobs(): HasMany

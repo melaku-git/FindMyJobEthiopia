@@ -31,6 +31,7 @@ class SendJobNotificationJob implements ShouldQueue
         $categorySlug = $job->category?->slug;
 
         $users = User::query()
+            ->where('alert_frequency', 'instant')
             ->where(function ($q) {
                 $q->where('notify_email', true)
                     ->orWhere(function ($q2) {
@@ -38,12 +39,22 @@ class SendJobNotificationJob implements ShouldQueue
                     });
             })
             ->where(function ($q) use ($categoryName, $categorySlug) {
-                $q->whereNull('department')->orWhere('department', '');
+                // Users with no specific department receive all matches
+                $q->where(function ($noDept) {
+                    $noDept->where(function ($d) {
+                        $d->whereNull('department')->orWhere('department', '');
+                    })->where(function ($ds) {
+                        $ds->whereNull('departments')->orWhereJsonLength('departments', 0);
+                    });
+                });
+
                 if ($categoryName) {
-                    $q->orWhere('department', $categoryName);
+                    $q->orWhere('department', $categoryName)
+                        ->orWhereJsonContains('departments', $categoryName);
                 }
                 if ($categorySlug) {
-                    $q->orWhere('department', $categorySlug);
+                    $q->orWhere('department', $categorySlug)
+                        ->orWhereJsonContains('departments', $categorySlug);
                 }
             })
             ->get();

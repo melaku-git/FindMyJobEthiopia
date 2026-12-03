@@ -1,22 +1,30 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
   Bookmark,
   Briefcase,
   Home,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  User,
   X,
 } from 'lucide-react';
+import { fetchSavedJobs } from '../../api/jobs';
 import { useAuthStore } from '../../store/authStore';
 
 export const Navbar: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const { data: savedJobs = [] } = useQuery({
+    queryKey: ['saved-jobs'],
+    queryFn: fetchSavedJobs,
+    enabled: isAuthenticated,
+  });
 
   const handleLogout = () => {
     logout();
@@ -44,11 +52,16 @@ export const Navbar: React.FC = () => {
             </Link>
             {isAuthenticated ? (
               <>
-                <Link to="/dashboard" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
-                  Dashboard
+                <Link to="/profile" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+                  My Profile
                 </Link>
-                <Link to="/saved-jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
-                  Saved Jobs
+                <Link to="/saved-jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium inline-flex items-center gap-1.5">
+                  <span>Saved Jobs</span>
+                  {savedJobs.length > 0 && (
+                    <span className="text-[11px] font-semibold bg-brand-blue-light text-brand-blue px-1.5 py-0.5 rounded-full">
+                      {savedJobs.length}
+                    </span>
+                  )}
                 </Link>
                 {user && <span className="text-xs text-slate-400">Hi, {user.name}</span>}
                 <button
@@ -103,18 +116,25 @@ export const Navbar: React.FC = () => {
             {isAuthenticated ? (
               <>
                 <Link
-                  to="/dashboard"
+                  to="/profile"
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-slate-400" /> Dashboard
+                  <User className="w-4 h-4 text-slate-400" /> My Profile
                 </Link>
                 <Link
                   to="/saved-jobs"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
+                  className="flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
                 >
-                  <Bookmark className="w-4 h-4 text-slate-400" /> Saved Jobs
+                  <span className="flex items-center gap-2.5">
+                    <Bookmark className="w-4 h-4 text-slate-400" /> Saved Jobs
+                  </span>
+                  {savedJobs.length > 0 && (
+                    <span className="text-xs font-semibold bg-brand-blue-light text-brand-blue px-2 py-0.5 rounded-full">
+                      {savedJobs.length}
+                    </span>
+                  )}
                 </Link>
                 <button
                   type="button"

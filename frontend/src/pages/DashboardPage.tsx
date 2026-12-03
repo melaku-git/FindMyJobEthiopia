@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Bell, CheckCircle2, Send } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, CheckCircle2, Mail, Send } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
 import { JobCard } from '../components/jobs/JobCard';
+import { MultiDepartmentPicker } from '../components/common/MultiDepartmentPicker';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useJobs } from '../hooks/useJobs';
-import { fetchNotifications, fetchProfile } from '../api/auth';
+import { fetchNotifications, fetchProfile, sendTestNotification } from '../api/auth';
+import { fetchSavedJobs, removeSavedJob, saveJob } from '../api/jobs';
 
 const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
 const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ years'];
@@ -13,6 +15,7 @@ const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ y
 export const DashboardPage: React.FC = () => {
   const { user, updateProfileMutation } = useAuth();
   const { data: categories = [] } = useCategories();
+  const queryClient = useQueryClient();
 
   const { data: profile } = useQuery({
     queryKey: ['profile'],
@@ -24,40 +27,87 @@ export const DashboardPage: React.FC = () => {
     queryFn: fetchNotifications,
   });
 
+  const { data: savedJobs = [] } = useQuery({
+    queryKey: ['saved-jobs'],
+    queryFn: fetchSavedJobs,
+  });
+
+  const savedJobIds = useMemo(
+    () => new Set(savedJobs.map((s) => s.job_id)),
+    [savedJobs]
+  );
+
+  const toggleSaveMutation = useMutation({
+    mutationFn: async (jobId: number) => {
+      if (savedJobIds.has(jobId)) {
+        await removeSavedJob(jobId);
+      } else {
+        await saveJob(jobId);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['saved-jobs'] });
+    },
+  });
+
+  const testNotificationMutation = useMutation({
+    mutationFn: sendTestNotification,
+  });
+
   const activeUser = profile ?? user;
-  const matchedCategory = categories.find((c) => c.name === activeUser?.department || c.slug === activeUser?.department);
+
+  const userDepartments = useMemo(() => {
+    const list = Array.isArray(activeUser?.departments) ? [...activeUser.departments] : [];
+    if (activeUser?.department && !list.includes(activeUser.department)) {
+      list.unshift(activeUser.department);
+    }
+    return list;
+  }, [activeUser]);
+
+  const matchedCategoryIds = useMemo(() => {
+    if (userDepartments.length === 0) return [];
+    return categories
+      .filter((c) => userDepartments.includes(c.name) || userDepartments.includes(c.slug))
+      .map((c) => c.id);
+  }, [categories, userDepartments]);
 
   const { data: recommendedJobs } = useJobs({
-    category: matchedCategory?.id,
-    per_page: 4,
+    categories: matchedCategoryIds.length > 0 ? matchedCategoryIds.join(',') : undefined,
+    per_page: 6,
   });
 
   const [form, setForm] = useState({
     name: activeUser?.name ?? '',
     phone: activeUser?.phone ?? '',
     telegram_chat_id: activeUser?.telegram_chat_id ?? '',
-    department: activeUser?.department ?? '',
+    departments: userDepartments,
     qualification: activeUser?.qualification ?? '',
     experience_level: activeUser?.experience_level ?? '',
     preferred_location: activeUser?.preferred_location ?? '',
     notify_email: activeUser?.notify_email ?? true,
     notify_telegram: activeUser?.notify_telegram ?? false,
+    alert_frequency: (activeUser?.alert_frequency ?? 'instant') as 'instant' | 'daily',
   });
 
   const [savedBanner, setSavedBanner] = useState(false);
 
   useEffect(() => {
     if (activeUser) {
+      const list = Array.isArray(activeUser.departments) ? [...activeUser.departments] : [];
+      if (activeUser.department && !list.includes(activeUser.department)) {
+        list.unshift(activeUser.department);
+      }
       setForm({
         name: activeUser.name ?? '',
         phone: activeUser.phone ?? '',
         telegram_chat_id: activeUser.telegram_chat_id ?? '',
-        department: activeUser.department ?? '',
+        departments: list,
         qualification: activeUser.qualification ?? '',
         experience_level: activeUser.experience_level ?? '',
         preferred_location: activeUser.preferred_location ?? '',
         notify_email: activeUser.notify_email ?? true,
         notify_telegram: activeUser.notify_telegram ?? false,
+        alert_frequency: activeUser.alert_frequency ?? 'instant',
       });
     }
   }, [activeUser]);
@@ -65,10 +115,18 @@ export const DashboardPage: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedBanner(false);
-    updateProfileMutation.mutate(form, {
-      onSuccess: () => setSavedBanner(true),
-    });
+    updateProfileMutation.mutate(
+      {
+        ...form,
+        department: form.departments[0] ?? null,
+      },
+      {
+        onSuccess: () => setSavedBanner(true),
+      }
+    );
   };
+
+  const telegramReady = form.notify_telegram && form.telegram_chat_id.trim() !== '';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -78,70 +136,65 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-3 space-y-8">
-          {/* Profile & Notification Settings */}
+          {/* My Profile & Alert Preferences */}
           <form
             onSubmit={handleSave}
-            className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5"
+            className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 space-y-6"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 className="text-xl font-bold text-gray-900">Profile &amp; Alert Preferences</h1>
-                <p className="text-sm text-gray-500">
-                  Customize your department and notification channels
+                <h1 className="text-xl font-bold text-slate-900">My Profile &amp; Job Preferences</h1>
+                <p className="text-sm text-slate-500">
+                  Select one or more professions and configure how you receive vacancy alerts.
                 </p>
               </div>
               {savedBanner && (
-                <span className="inline-flex items-center gap-1.5 text-sm text-green-700 bg-green-50 px-3 py-1 rounded-full">
-                  <CheckCircle2 className="w-4 h-4" /> Saved
+                <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-3 py-1 rounded-full">
+                  <CheckCircle2 className="w-4 h-4" /> Profile Saved
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+251 9..."
-                  className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Professions / Departments (select one or multiple)
+                </label>
+                <MultiDepartmentPicker
+                  categories={categories}
+                  selected={form.departments}
+                  onChange={(departments) => setForm({ ...form, departments })}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
-                <select
-                  value={form.department}
-                  onChange={(e) => setForm({ ...form, department: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-                >
-                  <option value="">All Departments</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.name}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Qualification</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Qualification</label>
                 <select
                   value={form.qualification}
                   onChange={(e) => setForm({ ...form, qualification: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 >
                   <option value="">Any Qualification</option>
                   {QUALIFICATIONS.map((q) => (
@@ -153,11 +206,11 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Experience Level</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Experience Level</label>
                 <select
                   value={form.experience_level}
                   onChange={(e) => setForm({ ...form, experience_level: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 >
                   <option value="">Any Experience</option>
                   {EXPERIENCE_LEVELS.map((exp) => (
@@ -169,38 +222,81 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Location</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Preferred Location</label>
                 <input
                   type="text"
                   value={form.preferred_location}
                   onChange={(e) => setForm({ ...form, preferred_location: e.target.value })}
                   placeholder="Addis Ababa"
-                  className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Alert Frequency</label>
+                <select
+                  value={form.alert_frequency}
+                  onChange={(e) =>
+                    setForm({ ...form, alert_frequency: e.target.value as 'instant' | 'daily' })
+                  }
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                >
+                  <option value="instant">Instant (every 6-hour sync)</option>
+                  <option value="daily">Daily Digest (one summary at 08:00 AM)</option>
+                </select>
               </div>
             </div>
 
-            <div className="border-t border-gray-100 pt-4 space-y-3">
-              <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                <Send className="w-4 h-4 text-brand-blue" /> Notification Channels
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            {/* Notification Channels */}
+            <div className="border-t border-slate-100 pt-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Telegram Chat ID
-                  </label>
-                  <input
-                    type="text"
-                    value={form.telegram_chat_id}
-                    onChange={(e) => setForm({ ...form, telegram_chat_id: e.target.value })}
-                    placeholder="e.g. 123456789"
-                    className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-                  />
+                  <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                    <Send className="w-4 h-4 text-brand-blue" /> Notification Channels
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Use Email, Telegram, or both to get notified automatically when matching vacancies are found.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => testNotificationMutation.mutate()}
+                  disabled={testNotificationMutation.isPending}
+                  className="text-xs font-medium text-brand-blue border border-blue-200 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+                >
+                  {testNotificationMutation.isPending ? 'Testing...' : 'Send Test Alert'}
+                </button>
+              </div>
 
-                <div className="flex flex-col gap-2 pt-2">
-                  <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+              {testNotificationMutation.data && (
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 space-y-1">
+                  {testNotificationMutation.data.messages.map((msg, i) => (
+                    <p key={i}>{msg}</p>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Email Card */}
+                <div className="border border-slate-200 rounded-xl p-4 space-y-2 bg-slate-50/40">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+                      <Mail className="w-4 h-4 text-brand-blue" /> Email Alerts
+                    </span>
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        form.notify_email
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {form.notify_email ? 'Active' : 'Paused'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Delivered to <span className="font-medium text-slate-700">{activeUser?.email}</span>
+                  </p>
+                  <label className="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
                     <input
                       type="checkbox"
                       checked={form.notify_email}
@@ -209,7 +305,42 @@ export const DashboardPage: React.FC = () => {
                     />
                     Receive Email job alerts
                   </label>
-                  <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                </div>
+
+                {/* Telegram Card */}
+                <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-slate-50/40">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+                      <Send className="w-4 h-4 text-brand-blue" /> Telegram Alerts
+                    </span>
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        telegramReady
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : form.notify_telegram
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {telegramReady ? 'Active' : form.notify_telegram ? 'Needs Chat ID' : 'Paused'}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Telegram Chat ID
+                    </label>
+                    <input
+                      type="text"
+                      value={form.telegram_chat_id}
+                      onChange={(e) => setForm({ ...form, telegram_chat_id: e.target.value })}
+                      placeholder="e.g. 123456789"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Message <code className="bg-slate-200/60 px-1 rounded">@userinfobot</code> on Telegram to copy your Chat ID, start our alert bot once, then save.
+                  </p>
+                  <label className="inline-flex items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
                       checked={form.notify_telegram}
@@ -235,40 +366,50 @@ export const DashboardPage: React.FC = () => {
 
           {/* Personalized Job Recommendations */}
           <section>
-            <h2 className="text-lg font-bold text-gray-900 mb-3">
-              Recommended for You {matchedCategory ? `(${matchedCategory.name})` : ''}
+            <h2 className="text-lg font-bold text-slate-900 mb-3">
+              Recommended for You{' '}
+              {userDepartments.length > 0 ? `(${userDepartments.join(', ')})` : ''}
             </h2>
             {recommendedJobs && recommendedJobs.data.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {recommendedJobs.data.map((job) => (
-                  <JobCard key={job.id} job={job} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    isSaved={savedJobIds.has(job.id)}
+                    onToggleSave={(id) => toggleSaveMutation.mutate(id)}
+                  />
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-xl border border-gray-100 p-6 text-sm text-gray-500">
-                No matching vacancies found yet for your selected department.
+              <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+                No matching vacancies found yet for your selected professions.
               </div>
             )}
           </section>
 
           {/* Recent Notifications */}
-          <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+          <section className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+            <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
               <Bell className="w-4 h-4 text-brand-gold" /> Recent Notification History
             </h2>
             {notifications.length === 0 ? (
-              <p className="text-sm text-gray-500">No job alerts have been sent to your account yet.</p>
+              <p className="text-sm text-slate-500">
+                No job alerts have been sent to your account yet. Enable Email or Telegram above and save your preferences.
+              </p>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-slate-100">
                 {notifications.map((item) => (
                   <li key={item.id} className="py-3 flex items-center justify-between text-sm">
                     <div>
-                      <p className="font-medium text-gray-900">{item.job?.title ?? `Job #${item.job_id}`}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="font-medium text-slate-900">
+                        {item.job?.title ?? `Job #${item.job_id}`}
+                      </p>
+                      <p className="text-xs text-slate-500">
                         Sent via <span className="uppercase font-semibold">{item.channel}</span>
                       </p>
                     </div>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-slate-400">
                       {new Date(item.sent_at).toLocaleDateString('en-ET')}
                     </span>
                   </li>

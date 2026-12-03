@@ -13,7 +13,7 @@ export const useAuth = () => {
     mutationFn: (payload: LoginPayload) => loginUser(payload),
     onSuccess: (data) => {
       setAuth(data.user, data.token);
-      navigate('/dashboard');
+      navigate('/profile');
     },
   });
 
@@ -21,7 +21,7 @@ export const useAuth = () => {
     mutationFn: (payload: RegisterPayload) => registerUser(payload),
     onSuccess: (data) => {
       setAuth(data.user, data.token);
-      navigate('/dashboard');
+      navigate('/profile');
     },
   });
 

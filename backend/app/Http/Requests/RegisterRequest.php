@@ -19,6 +19,8 @@ class RegisterRequest extends FormRequest
             'password' => 'required|string|min:8|confirmed',
             'phone' => 'nullable|string|max:20',
             'department' => 'nullable|string|max:100',
+            'departments' => 'nullable|array|max:10',
+            'departments.*' => 'string|max:100',
             'qualification' => 'nullable|string|max:50',
             'experience_level' => 'nullable|string|max:50',
             'preferred_location' => 'nullable|string|max:100',

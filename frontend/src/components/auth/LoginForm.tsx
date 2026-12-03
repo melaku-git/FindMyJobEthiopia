@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { PasswordInput } from '../common/PasswordInput';
 
 export const LoginForm: React.FC = () => {
   const { loginMutation } = useAuth();
@@ -43,8 +44,7 @@ export const LoginForm: React.FC = () => {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-        <input
-          type="password"
+        <PasswordInput
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}

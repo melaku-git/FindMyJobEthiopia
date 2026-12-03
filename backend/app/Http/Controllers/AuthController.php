@@ -16,12 +16,19 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
+        $departments = $validated['departments'] ?? [];
+        if (empty($departments) && ! empty($validated['department'])) {
+            $departments = [$validated['department']];
+        }
+        $departments = array_values(array_unique(array_filter(array_map('trim', $departments))));
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'phone' => $validated['phone'] ?? null,
-            'department' => $validated['department'] ?? null,
+            'department' => $departments[0] ?? ($validated['department'] ?? null),
+            'departments' => $departments,
             'qualification' => $validated['qualification'] ?? null,
             'experience_level' => $validated['experience_level'] ?? null,
             'preferred_location' => $validated['preferred_location'] ?? null,

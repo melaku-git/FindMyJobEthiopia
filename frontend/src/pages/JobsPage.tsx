@@ -1,22 +1,32 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
+  Bookmark,
   Building2,
   Clock,
+  ExternalLink,
   GraduationCap,
   MapPin,
   Search,
 } from 'lucide-react';
-import { fetchCategories, fetchJobs } from '../api/jobs';
+import {
+  fetchCategories,
+  fetchJobs,
+  fetchSavedJobs,
+  removeSavedJob,
+  saveJob,
+} from '../api/jobs';
+import { useAuthStore } from '../store/authStore';
 import type { Category } from '../types/category';
 
 export const JobsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const rawCategoryId = searchParams.get('category');
   const slugParam = searchParams.get('slug');
@@ -30,6 +40,38 @@ export const JobsPage: React.FC = () => {
     queryKey: ['categories'],
     queryFn: fetchCategories,
   });
+
+  const { data: savedJobs = [] } = useQuery({
+    queryKey: ['saved-jobs'],
+    queryFn: fetchSavedJobs,
+    enabled: isAuthenticated,
+  });
+
+  const savedJobIds = useMemo(
+    () => new Set(savedJobs.map((s) => s.job_id)),
+    [savedJobs]
+  );
+
+  const toggleSaveMutation = useMutation({
+    mutationFn: async (jobId: number) => {
+      if (savedJobIds.has(jobId)) {
+        await removeSavedJob(jobId);
+      } else {
+        await saveJob(jobId);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['saved-jobs'] });
+    },
+  });
+
+  const handleToggleSave = (jobId: number) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    toggleSaveMutation.mutate(jobId);
+  };
 
   // Resolve category ID even if navigated with slug/departmentName before categories loaded
   const resolvedCategoryId = useMemo(() => {
@@ -287,18 +329,16 @@ export const JobsPage: React.FC = () => {
                   {group.jobs.map((job) => {
                     const expired = isExpired(job.deadline);
                     const closing = isExpiringSoon(job.deadline);
+                    const isSaved = savedJobIds.has(job.id);
 
                     return (
-                      <a
+                      <div
                         key={job.id}
-                        href={job.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className={`min-h-[52px] flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-slate-50 transition-colors group ${
                           expired ? 'opacity-50' : ''
                         }`}
                       >
-                        <div className="flex-1 min-w-0">
+                        <Link to={`/jobs/${job.id}`} className="flex-1 min-w-0">
                           <p
                             className={`text-sm font-medium leading-snug group-hover:text-brand-blue ${
                               expired ? 'line-through text-slate-400' : 'text-slate-900'
@@ -321,13 +361,13 @@ export const JobsPage: React.FC = () => {
                               </span>
                             )}
                           </div>
-                        </div>
+                        </Link>
 
-                        {/* Deadline */}
-                        <div className="flex-shrink-0 text-right">
+                        {/* Deadline + Save + Apply actions */}
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           {job.deadline ? (
                             <span
-                              className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md whitespace-nowrap ${
+                              className={`hidden sm:inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md whitespace-nowrap ${
                                 expired
                                   ? 'bg-slate-100 text-slate-400'
                                   : closing
@@ -339,12 +379,41 @@ export const JobsPage: React.FC = () => {
                               {expired ? 'Expired' : formatDeadline(job.deadline)}
                             </span>
                           ) : (
-                            <span className="text-xs text-slate-400">Open</span>
+                            <span className="hidden sm:inline text-xs text-slate-400">Open</span>
                           )}
-                        </div>
 
-                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue flex-shrink-0" />
-                      </a>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSave(job.id)}
+                            title={
+                              !isAuthenticated
+                                ? 'Sign in to save jobs'
+                                : isSaved
+                                  ? 'Remove from saved jobs'
+                                  : 'Save job'
+                            }
+                            aria-label={isSaved ? 'Remove from saved jobs' : 'Save job'}
+                            className={`p-2 rounded-lg border transition-colors ${
+                              isSaved
+                                ? 'border-brand-gold bg-amber-50 text-brand-gold-dark'
+                                : 'border-slate-200 text-slate-400 hover:text-brand-blue hover:border-brand-blue'
+                            }`}
+                          >
+                            <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                          </button>
+
+                          <a
+                            href={job.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Apply on official site"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue border border-blue-200 hover:bg-brand-blue hover:text-white px-2.5 py-1.5 rounded-lg transition-colors"
+                          >
+                            <span>Apply</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

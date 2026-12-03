@@ -48,6 +48,7 @@ export interface Job {
 
 export interface JobFilters {
   category?: number;
+  categories?: string;
   sector?: string;
   source?: string;
   qualification?: string;

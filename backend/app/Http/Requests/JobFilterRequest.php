@@ -15,6 +15,7 @@ class JobFilterRequest extends FormRequest
     {
         return [
             'category' => 'nullable|integer|exists:categories,id',
+            'categories' => 'nullable|string|max:255',
             'sector' => 'nullable|string|in:NGO,UN,Government,Private,International',
             'source' => 'nullable|string|max:50',
             'qualification' => 'nullable|string|max:100',

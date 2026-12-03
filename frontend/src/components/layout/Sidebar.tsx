@@ -1,28 +1,61 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Bell, Bookmark, Briefcase, User } from 'lucide-react';
+import { fetchSavedJobs } from '../../api/jobs';
+import { useAuthStore } from '../../store/authStore';
 
 export const Sidebar: React.FC = () => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+
+  const { data: savedJobs = [] } = useQuery({
+    queryKey: ['saved-jobs'],
+    queryFn: fetchSavedJobs,
+    enabled: isAuthenticated,
+  });
+
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+    `flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
       isActive
         ? 'bg-brand-blue-light text-brand-blue'
-        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
     }`;
 
+  const activeChannels = [
+    user?.notify_email && 'Email',
+    user?.notify_telegram && user?.telegram_chat_id && 'Telegram',
+  ].filter(Boolean);
+
   return (
-    <aside className="bg-white rounded-xl border border-gray-100 p-3 space-y-1 shadow-sm">
-      <NavLink to="/dashboard" className={linkClass} end>
-        <User className="w-4 h-4" /> Profile &amp; Preferences
+    <aside className="bg-white rounded-xl border border-slate-200 p-3 space-y-1 shadow-xs">
+      <NavLink to="/profile" className={linkClass} end>
+        <span className="flex items-center gap-2.5">
+          <User className="w-4 h-4" /> My Profile
+        </span>
       </NavLink>
       <NavLink to="/saved-jobs" className={linkClass}>
-        <Bookmark className="w-4 h-4" /> Saved Jobs
+        <span className="flex items-center gap-2.5">
+          <Bookmark className="w-4 h-4" /> Saved Jobs
+        </span>
+        {savedJobs.length > 0 && (
+          <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+            {savedJobs.length}
+          </span>
+        )}
       </NavLink>
       <NavLink to="/jobs" className={linkClass}>
-        <Briefcase className="w-4 h-4" /> Browse All Jobs
+        <span className="flex items-center gap-2.5">
+          <Briefcase className="w-4 h-4" /> Browse All Jobs
+        </span>
       </NavLink>
-      <div className="pt-2 px-3.5 text-xs text-gray-400 flex items-center gap-1.5">
-        <Bell className="w-3.5 h-3.5 text-brand-gold" /> Alerts active via Email &amp; Telegram
+      <div className="pt-2 px-3.5 text-xs text-slate-400 flex items-center gap-1.5">
+        <Bell className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+        <span>
+          {activeChannels.length > 0
+            ? `Alerts active: ${activeChannels.join(' & ')}`
+            : 'Alerts paused — enable in profile'}
+        </span>
       </div>
     </aside>
   );

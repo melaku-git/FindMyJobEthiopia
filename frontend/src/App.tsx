@@ -44,13 +44,14 @@ export function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route
-                path="/dashboard"
+                path="/profile"
                 element={
                   <ProtectedRoute>
                     <DashboardPage />
                   </ProtectedRoute>
                 }
               />
+              <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
               <Route
                 path="/saved-jobs"
                 element={

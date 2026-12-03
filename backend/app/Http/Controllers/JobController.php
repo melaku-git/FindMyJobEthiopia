@@ -17,7 +17,12 @@ class JobController extends Controller
                     ->orWhere('deadline', '>=', now()->subDays(1)->toDateString());
             });
 
-        if ($request->filled('category')) {
+        if ($request->filled('categories')) {
+            $categoryIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('categories')))));
+            if ($categoryIds !== []) {
+                $query->whereIn('category_id', $categoryIds);
+            }
+        } elseif ($request->filled('category')) {
             $query->where('category_id', $request->integer('category'));
         }
 

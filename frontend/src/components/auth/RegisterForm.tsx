@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCategories } from '../../hooks/useJobs';
+import { MultiDepartmentPicker } from '../common/MultiDepartmentPicker';
+import { PasswordInput } from '../common/PasswordInput';
 
 const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
 const EXPERIENCE_LEVELS = ['Fresh Graduate', '0–2 years', '2–5 years', '5+ years'];
@@ -15,7 +17,7 @@ export const RegisterForm: React.FC = () => {
     email: '',
     password: '',
     password_confirmation: '',
-    department: '',
+    departments: [] as string[],
     qualification: '',
     experience_level: '',
     preferred_location: 'Addis Ababa',
@@ -23,7 +25,10 @@ export const RegisterForm: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    registerMutation.mutate(form);
+    registerMutation.mutate({
+      ...form,
+      department: form.departments[0] ?? '',
+    });
   };
 
   const errorObj = registerMutation.error as {
@@ -77,8 +82,7 @@ export const RegisterForm: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             value={form.password}
@@ -89,8 +93,7 @@ export const RegisterForm: React.FC = () => {
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             value={form.password_confirmation}
@@ -101,23 +104,18 @@ export const RegisterForm: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Department / Field</label>
-          <select
-            value={form.department}
-            onChange={(e) => setForm({ ...form, department: e.target.value })}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-          >
-            <option value="">Any Department</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.name}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Professions / Departments (select one or more)
+        </label>
+        <MultiDepartmentPicker
+          categories={categories}
+          selected={form.departments}
+          onChange={(departments) => setForm({ ...form, departments })}
+        />
+      </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Qualification</label>
           <select
@@ -133,9 +131,7 @@ export const RegisterForm: React.FC = () => {
             ))}
           </select>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Experience Level</label>
           <select
@@ -151,17 +147,17 @@ export const RegisterForm: React.FC = () => {
             ))}
           </select>
         </div>
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Location</label>
-          <input
-            type="text"
-            value={form.preferred_location}
-            onChange={(e) => setForm({ ...form, preferred_location: e.target.value })}
-            placeholder="Addis Ababa"
-            className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-          />
-        </div>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Location</label>
+        <input
+          type="text"
+          value={form.preferred_location}
+          onChange={(e) => setForm({ ...form, preferred_location: e.target.value })}
+          placeholder="Addis Ababa"
+          className="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+        />
       </div>
 
       <button

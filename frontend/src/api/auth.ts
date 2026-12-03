@@ -32,7 +32,18 @@ export const updateProfile = async (payload: UpdateProfilePayload): Promise<User
   return data;
 };
 
+export interface TestNotificationResponse {
+  email: string;
+  telegram: string;
+  messages: string[];
+}
+
 export const fetchNotifications = async (): Promise<NotificationLogItem[]> => {
   const { data } = await api.get<NotificationLogItem[]>('/notifications');
+  return data;
+};
+
+export const sendTestNotification = async (): Promise<TestNotificationResponse> => {
+  const { data } = await api.post<TestNotificationResponse>('/notifications/test');
   return data;
 };

@@ -113,9 +113,78 @@ class ApiPlatformTest extends TestCase
             ->putJson('/api/user', [
                 'telegram_chat_id' => '987654321',
                 'notify_telegram' => true,
+                'departments' => ['Computer Science & IT', 'Economics'],
+                'alert_frequency' => 'daily',
             ])
             ->assertOk()
-            ->assertJsonPath('telegram_chat_id', '987654321');
+            ->assertJsonPath('telegram_chat_id', '987654321')
+            ->assertJsonPath('department', 'Computer Science & IT')
+            ->assertJsonPath('alert_frequency', 'daily')
+            ->assertJsonCount(2, 'departments');
+
+        $this->withToken($token)
+            ->postJson('/api/notifications/test')
+            ->assertOk()
+            ->assertJsonStructure(['email', 'telegram', 'messages']);
+    }
+
+    public function test_jobs_endpoint_filters_by_multiple_categories_and_notifies_multi_department_users(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Mail::fake();
+
+        $cs = Category::where('slug', 'computer-science')->firstOrFail();
+        $econ = Category::where('slug', 'economics')->firstOrFail();
+        $law = Category::where('slug', 'law')->firstOrFail();
+
+        $csJob = Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/cs-1',
+            'title' => 'IT Officer',
+            'organization_name' => 'Tech Org',
+            'category_id' => $cs->id,
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/econ-1',
+            'title' => 'Macroeconomic Analyst',
+            'organization_name' => 'Econ Org',
+            'category_id' => $econ->id,
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        Job::create([
+            'source' => 'ethiojobs',
+            'source_url' => 'https://ethiojobs.net/job/law-1',
+            'title' => 'Legal Advisor',
+            'organization_name' => 'Law Org',
+            'category_id' => $law->id,
+            'posted_at' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->getJson("/api/jobs?categories={$cs->id},{$econ->id}")
+            ->assertOk()
+            ->assertJsonPath('total', 2);
+
+        $multiUser = User::factory()->create([
+            'department' => 'Computer Science & IT',
+            'departments' => ['Computer Science & IT', 'Economics'],
+            'notify_email' => true,
+            'alert_frequency' => 'instant',
+        ]);
+
+        (new \App\Jobs\SendJobNotificationJob($csJob->id))->handle();
+
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $multiUser->id,
+            'job_id' => $csJob->id,
+            'channel' => 'email',
+        ]);
     }
 
     public function test_guest_subscription_endpoint(): void
