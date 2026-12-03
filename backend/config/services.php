@@ -51,6 +51,19 @@ return [
         'unjobs' => [
             'url' => 'https://unjobs.org/duty_stations/add',
         ],
+        'geezjobs' => [
+            'url' => 'https://geezjobs.com/jobs-in-ethiopia',
+        ],
+        'etcareers' => [
+            'url' => 'https://etcareers.com/jobs/',
+            'rss_url' => 'https://etcareers.com/jobs.rss',
+        ],
+        'unjobnet' => [
+            'url' => 'https://www.unjobnet.org/jobs?locations%5B%5D=Ethiopia',
+        ],
+        'african_union' => [
+            'url' => 'https://jobs.au.int/sitemap.xml',
+        ],
     ],
 
 ];

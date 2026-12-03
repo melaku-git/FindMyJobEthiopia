@@ -75,6 +75,7 @@ export const JobCard: React.FC<Props> = ({ job, isSaved = false, onToggleSave })
         {job.experience_required && <span>🎓 {job.experience_required}</span>}
         {job.qualification_required && <span>📋 {job.qualification_required}</span>}
         {job.category && <span>🏷️ {job.category.name}</span>}
+        <span>🔗 {job.job_source?.name ?? job.source}</span>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-gray-50">

@@ -14,7 +14,7 @@ class EthiojobsScraper extends BaseScraper
 
     public function scrape(): int
     {
-        $baseUrl = (string) config('services.scrapers.ethiojobs.url', 'https://www.ethiojobs.net/jobs');
+        $baseUrl = (string) ($this->jobSource?->feed_url ?: config('services.scrapers.ethiojobs.url', 'https://www.ethiojobs.net/jobs'));
         $savedCount = 0;
 
         for ($page = 1; $page <= 5; $page++) {

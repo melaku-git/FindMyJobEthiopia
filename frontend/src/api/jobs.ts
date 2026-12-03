@@ -1,6 +1,6 @@
 import api from './axios';
 import type { Category } from '../types/category';
-import type { Job, JobFilters, PaginatedJobs, SavedJobItem } from '../types/job';
+import type { Job, JobFilters, JobSource, PaginatedJobs, SavedJobItem } from '../types/job';
 
 export const fetchJobs = async (filters: JobFilters): Promise<PaginatedJobs> => {
   const { data } = await api.get<PaginatedJobs>('/jobs', { params: filters });
@@ -14,6 +14,11 @@ export const fetchJob = async (id: number): Promise<Job> => {
 
 export const fetchCategories = async (): Promise<Category[]> => {
   const { data } = await api.get<Category[]>('/categories');
+  return data;
+};
+
+export const fetchSources = async (): Promise<JobSource[]> => {
+  const { data } = await api.get<JobSource[]>('/sources');
   return data;
 };
 

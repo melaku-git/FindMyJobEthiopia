@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\JobController;
+use App\Http\Controllers\JobSourceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SavedJobController;
 use App\Http\Controllers\SubscriptionController;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/jobs', [JobController::class, 'index']);
 Route::get('/jobs/{id}', [JobController::class, 'show'])->whereNumber('id');
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/sources', [JobSourceController::class, 'index']);
 Route::post('/subscribe', [SubscriptionController::class, 'store']);
 
 // Auth routes

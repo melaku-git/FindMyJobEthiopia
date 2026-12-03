@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCategories, fetchJobs } from '../api/jobs';
+import { useSources } from '../hooks/useJobs';
 import type { Category } from '../types/category';
 
 export const JobsPage: React.FC = () => {
@@ -12,6 +13,7 @@ export const JobsPage: React.FC = () => {
   const slugParam = searchParams.get('slug');
   const departmentName = searchParams.get('departmentName') ?? 'All Departments';
   const sector = searchParams.get('sector');
+  const sourceParam = searchParams.get('source');
   const freshGrad = searchParams.get('fresh_graduate') === 'true';
 
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
@@ -20,6 +22,16 @@ export const JobsPage: React.FC = () => {
     queryKey: ['categories'],
     queryFn: fetchCategories,
   });
+
+  const { data: sources = [] } = useSources();
+
+  const sourceNameBySlug = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const s of sources) {
+      map[s.slug] = s.name;
+    }
+    return map;
+  }, [sources]);
 
   // Resolve category ID even if navigated with slug/departmentName before categories loaded
   const resolvedCategoryId = useMemo(() => {
@@ -40,11 +52,12 @@ export const JobsPage: React.FC = () => {
   }, [rawCategoryId, slugParam, departmentName, categories]);
 
   const { data: jobsData, isLoading, isError } = useQuery({
-    queryKey: ['jobs', resolvedCategoryId, sector, freshGrad],
+    queryKey: ['jobs', resolvedCategoryId, sector, sourceParam, freshGrad],
     queryFn: () =>
       fetchJobs({
         category: resolvedCategoryId,
         sector: sector ?? undefined,
+        source: sourceParam ?? undefined,
         fresh_graduate: freshGrad || undefined,
         per_page: 200,
         sort_by: 'deadline',
@@ -70,6 +83,26 @@ export const JobsPage: React.FC = () => {
     }
     return Object.values(map).sort((a, b) => b.jobs.length - a.jobs.length);
   }, [filteredJobs]);
+
+  const navigateWithFilters = (overrides: {
+    sector?: string | null;
+    fresh?: boolean;
+    source?: string | null;
+  }) => {
+    const params = new URLSearchParams();
+    if (resolvedCategoryId) params.set('category', String(resolvedCategoryId));
+    if (departmentName) params.set('departmentName', departmentName);
+
+    const nextSector = overrides.sector !== undefined ? overrides.sector : sector;
+    const nextFresh = overrides.fresh !== undefined ? overrides.fresh : freshGrad;
+    const nextSource = overrides.source !== undefined ? overrides.source : sourceParam;
+
+    if (nextSector) params.set('sector', nextSector);
+    if (nextFresh) params.set('fresh_graduate', 'true');
+    if (nextSource) params.set('source', nextSource);
+
+    navigate(`/jobs?${params.toString()}`);
+  };
 
   const isExpiringSoon = (deadline: string | null) => {
     if (!deadline) return false;
@@ -134,12 +167,14 @@ export const JobsPage: React.FC = () => {
             className="w-full min-h-[44px] border border-gray-200 rounded-xl px-4 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue bg-gray-50"
           />
 
-          {/* Quick filters */}
+          {/* Quick sector filters */}
           <div className="flex gap-2 mt-2.5 overflow-x-auto pb-1 scrollbar-hide">
             {[
-              { label: '🕐 All', sector: null, fresh: false },
+              { label: '🕐 All Sectors', sector: null, fresh: false },
               { label: '🤝 NGO', sector: 'NGO', fresh: false },
               { label: '🌐 UN', sector: 'UN', fresh: false },
+              { label: '🏢 Private', sector: 'Private', fresh: false },
+              { label: '🌍 International', sector: 'International', fresh: false },
               { label: '🏛️ Government', sector: 'Government', fresh: false },
               { label: '🎓 Fresh Grad', sector: null, fresh: true },
             ].map((f) => {
@@ -150,14 +185,7 @@ export const JobsPage: React.FC = () => {
                 <button
                   type="button"
                   key={f.label}
-                  onClick={() => {
-                    const params = new URLSearchParams();
-                    if (resolvedCategoryId) params.set('category', String(resolvedCategoryId));
-                    if (departmentName) params.set('departmentName', departmentName);
-                    if (f.sector) params.set('sector', f.sector);
-                    if (f.fresh) params.set('fresh_graduate', 'true');
-                    navigate(`/jobs?${params.toString()}`);
-                  }}
+                  onClick={() => navigateWithFilters({ sector: f.sector, fresh: f.fresh })}
                   className={`whitespace-nowrap min-h-[38px] text-xs px-3.5 py-2 rounded-full font-medium flex-shrink-0 transition-colors ${
                     isActive
                       ? 'bg-brand-blue text-white'
@@ -169,6 +197,46 @@ export const JobsPage: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Dynamic source filters from /api/sources */}
+          {sources.length > 0 && (
+            <div className="flex items-center gap-2 mt-2 overflow-x-auto pb-1 scrollbar-hide">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 flex-shrink-0">
+                Sources:
+              </span>
+              <button
+                type="button"
+                onClick={() => navigateWithFilters({ source: null })}
+                className={`whitespace-nowrap min-h-[32px] text-xs px-3 py-1 rounded-full font-medium flex-shrink-0 transition-colors ${
+                  !sourceParam
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                All Sources
+              </button>
+              {sources.map((src) => {
+                const isActive = sourceParam === src.slug;
+                return (
+                  <button
+                    type="button"
+                    key={src.id}
+                    onClick={() => navigateWithFilters({ source: isActive ? null : src.slug })}
+                    className={`whitespace-nowrap min-h-[32px] text-xs px-3 py-1 rounded-full font-medium flex-shrink-0 transition-colors ${
+                      isActive
+                        ? 'bg-gray-900 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    {src.name}
+                    {typeof src.jobs_count === 'number' && src.jobs_count > 0
+                      ? ` (${src.jobs_count})`
+                      : ''}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -203,17 +271,29 @@ export const JobsPage: React.FC = () => {
             <p className="text-6xl mb-4">🔍</p>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">No vacancies found</h3>
             <p className="text-gray-500 mb-6 text-sm">
-              No jobs currently listed for <strong>{departmentName}</strong>.
+              No jobs currently listed for <strong>{departmentName}</strong>
+              {sourceParam ? ` on ${sourceNameBySlug[sourceParam] ?? sourceParam}` : ''}.
               <br />
               Check back soon — we update every 6 hours.
             </p>
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="min-h-[44px] bg-brand-blue text-white px-6 py-3 rounded-xl font-medium hover:bg-brand-blue-dark"
-            >
-              Try Another Department
-            </button>
+            <div className="flex flex-wrap justify-center gap-3">
+              {(sourceParam || sector || freshGrad) && (
+                <button
+                  type="button"
+                  onClick={() => navigateWithFilters({ sector: null, fresh: false, source: null })}
+                  className="min-h-[44px] border border-gray-200 bg-white text-gray-700 px-5 py-3 rounded-xl font-medium hover:bg-gray-50"
+                >
+                  Clear Filters
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="min-h-[44px] bg-brand-blue text-white px-6 py-3 rounded-xl font-medium hover:bg-brand-blue-dark"
+              >
+                Try Another Department
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -244,6 +324,7 @@ export const JobsPage: React.FC = () => {
                   {group.jobs.map((job) => {
                     const expired = isExpired(job.deadline);
                     const closing = isExpiringSoon(job.deadline);
+                    const sourceLabel = job.job_source?.name ?? sourceNameBySlug[job.source] ?? job.source;
 
                     return (
                       <a
@@ -269,6 +350,11 @@ export const JobsPage: React.FC = () => {
                             )}
                             {job.sector && (
                               <span className="text-xs text-gray-400">{job.sector}</span>
+                            )}
+                            {sourceLabel && (
+                              <span className="text-xs text-blue-600 font-medium">
+                                🔗 {sourceLabel}
+                              </span>
                             )}
                             {job.experience_required && (
                               <span className="text-xs text-gray-400">

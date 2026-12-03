@@ -9,12 +9,26 @@ export interface Organization {
   type: 'NGO' | 'UN' | 'Government' | 'Private' | 'International';
 }
 
+export interface JobSource {
+  id: number;
+  name: string;
+  slug: string;
+  base_url: string;
+  type: string;
+  default_sector: string;
+  default_location: string;
+  last_scraped_at: string | null;
+  last_scraped_count: number;
+  jobs_count?: number;
+}
+
 export interface Job {
   id: number;
   external_id: string | null;
   title: string;
   organization_name: string;
   organization?: Organization | null;
+  job_source?: Pick<JobSource, 'id' | 'name' | 'slug' | 'base_url'> | null;
   category: Category | null;
   location: string | null;
   sector: 'NGO' | 'UN' | 'Government' | 'Private' | 'International' | null;
@@ -35,6 +49,7 @@ export interface Job {
 export interface JobFilters {
   category?: number;
   sector?: string;
+  source?: string;
   qualification?: string;
   experience?: string;
   location?: string;

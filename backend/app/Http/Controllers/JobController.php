@@ -10,7 +10,7 @@ class JobController extends Controller
 {
     public function index(JobFilterRequest $request): JsonResponse
     {
-        $query = Job::with(['category', 'organization'])
+        $query = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])
             ->where('is_active', true)
             ->where(function ($q) {
                 $q->whereNull('deadline')
@@ -23,6 +23,10 @@ class JobController extends Controller
 
         if ($request->filled('sector')) {
             $query->where('sector', $request->string('sector'));
+        }
+
+        if ($request->filled('source')) {
+            $query->where('source', $request->string('source'));
         }
 
         if ($request->filled('qualification')) {
@@ -76,9 +80,9 @@ class JobController extends Controller
 
     public function show(int $id): JsonResponse
     {
-        $job = Job::with(['category', 'organization'])->findOrFail($id);
+        $job = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])->findOrFail($id);
         $job->increment('view_count');
 
-        return response()->json($job->fresh(['category', 'organization']));
+        return response()->json($job->fresh(['category', 'organization', 'jobSource:id,name,slug,base_url']));
     }
 }

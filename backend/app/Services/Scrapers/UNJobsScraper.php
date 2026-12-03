@@ -15,7 +15,7 @@ class UNJobsScraper extends BaseScraper
 
     public function scrape(): int
     {
-        $url = (string) config('services.scrapers.unjobs.url', 'https://unjobs.org/duty_stations/add');
+        $url = (string) ($this->jobSource?->feed_url ?: config('services.scrapers.unjobs.url', 'https://unjobs.org/duty_stations/add'));
         $savedCount = 0;
 
         try {

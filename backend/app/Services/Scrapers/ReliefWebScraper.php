@@ -116,7 +116,7 @@ class ReliefWebScraper extends BaseScraper
 
     private function scrapeRssFeed(): int
     {
-        $rssUrl = (string) config('services.scrapers.reliefweb.rss_url', 'https://reliefweb.int/jobs/rss.xml?country=87');
+        $rssUrl = (string) ($this->jobSource?->feed_url ?: config('services.scrapers.reliefweb.rss_url', 'https://reliefweb.int/jobs/rss.xml?country=87'));
         $savedCount = 0;
 
         try {
@@ -217,28 +217,5 @@ class ReliefWebScraper extends BaseScraper
         }
 
         return $savedCount;
-    }
-
-    private function mapJobType(?string $type): string
-    {
-        if (! $type) {
-            return 'Full-time';
-        }
-
-        $lower = strtolower($type);
-        if (str_contains($lower, 'intern')) {
-            return 'Internship';
-        }
-        if (str_contains($lower, 'volunteer')) {
-            return 'Volunteer';
-        }
-        if (str_contains($lower, 'consult') || str_contains($lower, 'contract')) {
-            return 'Contract';
-        }
-        if (str_contains($lower, 'part')) {
-            return 'Part-time';
-        }
-
-        return 'Full-time';
     }
 }

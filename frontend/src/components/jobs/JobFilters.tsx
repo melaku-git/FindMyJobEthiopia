@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSources } from '../../hooks/useJobs';
 import type { Category } from '../../types/category';
 import type { JobFilters as JobFiltersType } from '../../types/job';
 
@@ -14,6 +15,7 @@ const SECTORS = ['NGO', 'UN', 'Government', 'Private', 'International'];
 const LOCATIONS = ['Addis Ababa', 'Bahir Dar', 'Hawassa', 'Dire Dawa', 'Mekelle', 'Jimma', 'Remote'];
 
 export const JobFilters: React.FC<Props> = ({ filters, categories, onChange }) => {
+  const { data: sources = [] } = useSources();
   const update = (key: keyof JobFiltersType, value: string | number | boolean | undefined) =>
     onChange({ ...filters, [key]: value, page: 1 });
 
@@ -80,6 +82,22 @@ export const JobFilters: React.FC<Props> = ({ filters, categories, onChange }) =
           {SECTORS.map((s) => (
             <option key={s} value={s}>
               {s}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Source</label>
+        <select
+          value={filters.source ?? ''}
+          onChange={(e) => update('source', e.target.value || undefined)}
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+        >
+          <option value="">All Sources</option>
+          {sources.map((src) => (
+            <option key={src.id} value={src.slug}>
+              {src.name}
             </option>
           ))}
         </select>

@@ -57,6 +57,11 @@ class Job extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    public function jobSource(): BelongsTo
+    {
+        return $this->belongsTo(JobSource::class, 'source', 'slug');
+    }
+
     public function savedByUsers(): HasMany
     {
         return $this->hasMany(SavedJob::class);

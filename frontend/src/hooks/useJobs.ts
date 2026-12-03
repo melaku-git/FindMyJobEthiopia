@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchCategories, fetchJob, fetchJobs } from '../api/jobs';
+import { fetchCategories, fetchJob, fetchJobs, fetchSources } from '../api/jobs';
 import type { JobFilters } from '../types/job';
 
 export const useJobs = (filters: JobFilters) => {
@@ -21,5 +21,12 @@ export const useCategories = () => {
   return useQuery({
     queryKey: ['categories'],
     queryFn: fetchCategories,
+  });
+};
+
+export const useSources = () => {
+  return useQuery({
+    queryKey: ['sources'],
+    queryFn: fetchSources,
   });
 };

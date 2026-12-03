@@ -180,7 +180,7 @@ export const JobDetailPage: React.FC = () => {
 
           {/* Source */}
           <div className="mt-6 pt-5 border-t border-gray-100 text-xs text-gray-400">
-            Source: {job.source} · Posted:{' '}
+            Source: {job.job_source?.name ?? job.source} · Posted:{' '}
             {job.posted_at ? new Date(job.posted_at).toLocaleDateString() : 'Unknown'} · Views:{' '}
             {job.view_count}
           </div>
