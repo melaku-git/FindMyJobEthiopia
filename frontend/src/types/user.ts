@@ -40,6 +40,7 @@ export interface LoginPayload {
 
 export interface UpdateProfilePayload {
   name?: string;
+  email?: string;
   phone?: string | null;
   telegram_chat_id?: string | null;
   department?: string | null;
@@ -50,4 +51,7 @@ export interface UpdateProfilePayload {
   notify_email?: boolean;
   notify_telegram?: boolean;
   alert_frequency?: 'instant' | 'daily';
+  current_password?: string;
+  password?: string;
+  password_confirmation?: string;
 }

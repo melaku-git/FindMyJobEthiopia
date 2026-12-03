@@ -32,9 +32,16 @@ export const updateProfile = async (payload: UpdateProfilePayload): Promise<User
   return data;
 };
 
+export interface NotificationStatus {
+  telegram_configured: boolean;
+  telegram_bot_username: string | null;
+  mail_configured: boolean;
+}
+
 export interface TestNotificationResponse {
   email: string;
   telegram: string;
+  resolved_chat_id?: string | null;
   messages: string[];
 }
 
@@ -43,7 +50,16 @@ export const fetchNotifications = async (): Promise<NotificationLogItem[]> => {
   return data;
 };
 
-export const sendTestNotification = async (): Promise<TestNotificationResponse> => {
-  const { data } = await api.post<TestNotificationResponse>('/notifications/test');
+export const fetchNotificationStatus = async (): Promise<NotificationStatus> => {
+  const { data } = await api.get<NotificationStatus>('/notifications/status');
+  return data;
+};
+
+export const sendTestNotification = async (payload?: {
+  notify_email?: boolean;
+  notify_telegram?: boolean;
+  telegram_chat_id?: string;
+}): Promise<TestNotificationResponse> => {
+  const { data } = await api.post<TestNotificationResponse>('/notifications/test', payload ?? {});
   return data;
 };

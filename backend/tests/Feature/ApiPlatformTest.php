@@ -111,21 +111,59 @@ class ApiPlatformTest extends TestCase
 
         $this->withToken($token)
             ->putJson('/api/user', [
+                'name' => 'Dawit Updated',
+                'email' => 'dawit.new@example.com',
+                'current_password' => 'password123',
+                'password' => 'newpassword123',
+                'password_confirmation' => 'newpassword123',
                 'telegram_chat_id' => '987654321',
                 'notify_telegram' => true,
-                'departments' => ['Computer Science & IT', 'Economics'],
+                'departments' => ['Computer Science & IT', 'Economics', 'Cybersecurity'],
                 'alert_frequency' => 'daily',
             ])
             ->assertOk()
+            ->assertJsonPath('name', 'Dawit Updated')
+            ->assertJsonPath('email', 'dawit.new@example.com')
             ->assertJsonPath('telegram_chat_id', '987654321')
             ->assertJsonPath('department', 'Computer Science & IT')
             ->assertJsonPath('alert_frequency', 'daily')
-            ->assertJsonCount(2, 'departments');
+            ->assertJsonCount(3, 'departments');
+
+        $this->withToken($token)
+            ->getJson('/api/notifications/status')
+            ->assertOk()
+            ->assertJsonStructure(['telegram_configured', 'telegram_bot_username', 'mail_configured']);
 
         $this->withToken($token)
             ->postJson('/api/notifications/test')
             ->assertOk()
             ->assertJsonStructure(['email', 'telegram', 'messages']);
+
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+        Http::fake([
+            'api.telegram.org/botfake-bot-token/getUpdates*' => Http::response([
+                'ok' => true,
+                'result' => [
+                    [
+                        'message' => [
+                            'from' => ['id' => 55443322, 'username' => 'melaku_test'],
+                            'chat' => ['id' => 55443322, 'username' => 'melaku_test'],
+                        ],
+                    ],
+                ],
+            ], 200),
+            'api.telegram.org/botfake-bot-token/sendMessage' => Http::response(['ok' => true], 200),
+        ]);
+
+        $this->withToken($token)
+            ->postJson('/api/notifications/test', [
+                'notify_email' => false,
+                'notify_telegram' => true,
+                'telegram_chat_id' => '@melaku_test',
+            ])
+            ->assertOk()
+            ->assertJsonPath('telegram', 'sent')
+            ->assertJsonPath('resolved_chat_id', '55443322');
     }
 
     public function test_jobs_endpoint_filters_by_multiple_categories_and_notifies_multi_department_users(): void

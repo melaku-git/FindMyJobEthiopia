@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import type { Category } from '../../types/category';
 
 interface MultiDepartmentPickerProps {
@@ -15,7 +15,7 @@ export const MultiDepartmentPicker: React.FC<MultiDepartmentPickerProps> = ({
   fallbackNames = [],
   selected,
   onChange,
-  placeholder = 'Search and select one or more professions...',
+  placeholder = 'Select or type any profession (e.g. Computer Science, Management)...',
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -55,6 +55,23 @@ export const MultiDepartmentPicker: React.FC<MultiDepartmentPickerProps> = ({
     }
   };
 
+  const trimmedQuery = query.trim();
+  const exactInOptions = options.some(
+    (opt) => opt.name.toLowerCase() === trimmedQuery.toLowerCase()
+  );
+  const alreadySelected = selected.some(
+    (s) => s.toLowerCase() === trimmedQuery.toLowerCase()
+  );
+  const canAddCustom = trimmedQuery.length >= 2 && !exactInOptions && !alreadySelected;
+
+  const addCustom = () => {
+    if (!trimmedQuery) return;
+    if (!alreadySelected) {
+      onChange([...selected, trimmedQuery]);
+    }
+    setQuery('');
+  };
+
   return (
     <div className="relative">
       {selected.length > 0 && (
@@ -85,7 +102,7 @@ export const MultiDepartmentPicker: React.FC<MultiDepartmentPickerProps> = ({
       >
         <span className={selected.length > 0 ? 'text-slate-700' : 'text-slate-400'}>
           {selected.length > 0
-            ? `${selected.length} profession${selected.length > 1 ? 's' : ''} selected — click to add/edit`
+            ? `${selected.length} profession${selected.length > 1 ? 's' : ''} selected — click to add or type custom`
             : placeholder}
         </span>
         <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -93,20 +110,55 @@ export const MultiDepartmentPicker: React.FC<MultiDepartmentPickerProps> = ({
 
       {open && (
         <div className="mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-40 overflow-hidden">
-          <div className="p-2 border-b border-slate-100 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter professions (e.g. Computer, Management, Economics)..."
-              className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue"
-            />
+          <div className="p-2 border-b border-slate-100 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (canAddCustom) {
+                      addCustom();
+                    } else if (filtered.length > 0) {
+                      toggle(filtered[0].name);
+                      setQuery('');
+                    }
+                  }
+                }}
+                placeholder="Type to search or add a custom profession..."
+                className="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue"
+              />
+            </div>
+            {canAddCustom && (
+              <button
+                type="button"
+                onClick={addCustom}
+                className="inline-flex items-center gap-1 bg-brand-blue hover:bg-brand-blue-dark text-white text-xs font-medium px-3 py-2 rounded-lg shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add
+              </button>
+            )}
           </div>
 
           <div className="max-h-56 overflow-y-auto divide-y divide-slate-50">
-            {filtered.length === 0 ? (
-              <p className="p-3 text-xs text-slate-500 text-center">No matching professions</p>
+            {canAddCustom && (
+              <button
+                type="button"
+                onClick={addCustom}
+                className="w-full flex items-center gap-2 px-3.5 py-2.5 text-sm text-left text-brand-blue bg-blue-50/40 hover:bg-blue-50 font-medium"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Add custom profession: &ldquo;{trimmedQuery}&rdquo;</span>
+              </button>
+            )}
+
+            {filtered.length === 0 && !canAddCustom ? (
+              <p className="p-3 text-xs text-slate-500 text-center">
+                Type at least 2 characters to add a custom profession.
+              </p>
             ) : (
               filtered.map((opt) => {
                 const isSelected = selected.includes(opt.name);

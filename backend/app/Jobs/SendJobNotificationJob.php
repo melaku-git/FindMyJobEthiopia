@@ -30,7 +30,7 @@ class SendJobNotificationJob implements ShouldQueue
         $categoryName = $job->category?->name;
         $categorySlug = $job->category?->slug;
 
-        $users = User::query()
+        $candidates = User::query()
             ->where('alert_frequency', 'instant')
             ->where(function ($q) {
                 $q->where('notify_email', true)
@@ -38,26 +38,28 @@ class SendJobNotificationJob implements ShouldQueue
                         $q2->where('notify_telegram', true)->whereNotNull('telegram_chat_id');
                     });
             })
-            ->where(function ($q) use ($categoryName, $categorySlug) {
-                // Users with no specific department receive all matches
-                $q->where(function ($noDept) {
-                    $noDept->where(function ($d) {
-                        $d->whereNull('department')->orWhere('department', '');
-                    })->where(function ($ds) {
-                        $ds->whereNull('departments')->orWhereJsonLength('departments', 0);
-                    });
-                });
-
-                if ($categoryName) {
-                    $q->orWhere('department', $categoryName)
-                        ->orWhereJsonContains('departments', $categoryName);
-                }
-                if ($categorySlug) {
-                    $q->orWhere('department', $categorySlug)
-                        ->orWhereJsonContains('departments', $categorySlug);
-                }
-            })
             ->get();
+
+        $users = $candidates->filter(function (User $user) use ($job, $categoryName, $categorySlug) {
+            $depts = $user->allDepartments();
+            if ($depts === []) {
+                return true;
+            }
+
+            foreach ($depts as $dept) {
+                if ($categoryName && strcasecmp($dept, $categoryName) === 0) {
+                    return true;
+                }
+                if ($categorySlug && strcasecmp($dept, $categorySlug) === 0) {
+                    return true;
+                }
+                if (stripos($job->title, $dept) !== false || stripos((string) $job->description, $dept) !== false) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
 
         foreach ($users as $user) {
             if ($user->notify_email) {

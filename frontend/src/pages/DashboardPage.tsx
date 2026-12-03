@@ -1,12 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, CheckCircle2, Mail, Send } from 'lucide-react';
+import { AlertCircle, Bell, CheckCircle2, Lock, Mail, Send } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
 import { JobCard } from '../components/jobs/JobCard';
 import { MultiDepartmentPicker } from '../components/common/MultiDepartmentPicker';
+import { PasswordInput } from '../components/common/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useJobs } from '../hooks/useJobs';
-import { fetchNotifications, fetchProfile, sendTestNotification } from '../api/auth';
+import {
+  fetchNotifications,
+  fetchNotificationStatus,
+  fetchProfile,
+  sendTestNotification,
+} from '../api/auth';
 import { fetchSavedJobs, removeSavedJob, saveJob } from '../api/jobs';
 
 const QUALIFICATIONS = ['Certificate', 'Diploma', "Bachelor's Degree", "Master's Degree", 'PhD'];
@@ -25,6 +31,11 @@ export const DashboardPage: React.FC = () => {
   const { data: notifications = [] } = useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotifications,
+  });
+
+  const { data: notifStatus } = useQuery({
+    queryKey: ['notification-status'],
+    queryFn: fetchNotificationStatus,
   });
 
   const { data: savedJobs = [] } = useQuery({
@@ -52,6 +63,12 @@ export const DashboardPage: React.FC = () => {
 
   const testNotificationMutation = useMutation({
     mutationFn: sendTestNotification,
+    onSuccess: (res) => {
+      if (res.resolved_chat_id) {
+        setForm((prev) => ({ ...prev, telegram_chat_id: res.resolved_chat_id ?? prev.telegram_chat_id }));
+        queryClient.invalidateQueries({ queryKey: ['profile'] });
+      }
+    },
   });
 
   const activeUser = profile ?? user;
@@ -64,20 +81,33 @@ export const DashboardPage: React.FC = () => {
     return list;
   }, [activeUser]);
 
-  const matchedCategoryIds = useMemo(() => {
-    if (userDepartments.length === 0) return [];
-    return categories
-      .filter((c) => userDepartments.includes(c.name) || userDepartments.includes(c.slug))
-      .map((c) => c.id);
+  const { matchedCategoryIds, customKeywords } = useMemo(() => {
+    const ids: number[] = [];
+    const custom: string[] = [];
+
+    for (const dept of userDepartments) {
+      const cat = categories.find(
+        (c) => c.name.toLowerCase() === dept.toLowerCase() || c.slug === dept
+      );
+      if (cat) {
+        ids.push(cat.id);
+      } else {
+        custom.push(dept);
+      }
+    }
+
+    return { matchedCategoryIds: ids, customKeywords: custom };
   }, [categories, userDepartments]);
 
   const { data: recommendedJobs } = useJobs({
     categories: matchedCategoryIds.length > 0 ? matchedCategoryIds.join(',') : undefined,
+    keywords: customKeywords.length > 0 ? customKeywords.join(',') : undefined,
     per_page: 6,
   });
 
   const [form, setForm] = useState({
     name: activeUser?.name ?? '',
+    email: activeUser?.email ?? '',
     phone: activeUser?.phone ?? '',
     telegram_chat_id: activeUser?.telegram_chat_id ?? '',
     departments: userDepartments,
@@ -87,9 +117,13 @@ export const DashboardPage: React.FC = () => {
     notify_email: activeUser?.notify_email ?? true,
     notify_telegram: activeUser?.notify_telegram ?? false,
     alert_frequency: (activeUser?.alert_frequency ?? 'instant') as 'instant' | 'daily',
+    current_password: '',
+    password: '',
+    password_confirmation: '',
   });
 
   const [savedBanner, setSavedBanner] = useState(false);
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
 
   useEffect(() => {
     if (activeUser) {
@@ -97,8 +131,10 @@ export const DashboardPage: React.FC = () => {
       if (activeUser.department && !list.includes(activeUser.department)) {
         list.unshift(activeUser.department);
       }
-      setForm({
+      setForm((prev) => ({
+        ...prev,
         name: activeUser.name ?? '',
+        email: activeUser.email ?? '',
         phone: activeUser.phone ?? '',
         telegram_chat_id: activeUser.telegram_chat_id ?? '',
         departments: list,
@@ -108,23 +144,57 @@ export const DashboardPage: React.FC = () => {
         notify_email: activeUser.notify_email ?? true,
         notify_telegram: activeUser.notify_telegram ?? false,
         alert_frequency: activeUser.alert_frequency ?? 'instant',
-      });
+      }));
     }
   }, [activeUser]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedBanner(false);
-    updateProfileMutation.mutate(
-      {
-        ...form,
-        department: form.departments[0] ?? null,
+    const payload = {
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      telegram_chat_id: form.telegram_chat_id,
+      departments: form.departments,
+      department: form.departments[0] ?? null,
+      qualification: form.qualification,
+      experience_level: form.experience_level,
+      preferred_location: form.preferred_location,
+      notify_email: form.notify_email,
+      notify_telegram: form.notify_telegram,
+      alert_frequency: form.alert_frequency,
+      ...(form.password
+        ? {
+            current_password: form.current_password,
+            password: form.password,
+            password_confirmation: form.password_confirmation,
+          }
+        : {}),
+    };
+
+    updateProfileMutation.mutate(payload, {
+      onSuccess: () => {
+        setSavedBanner(true);
+        setForm((prev) => ({
+          ...prev,
+          current_password: '',
+          password: '',
+          password_confirmation: '',
+        }));
       },
-      {
-        onSuccess: () => setSavedBanner(true),
-      }
-    );
+    });
   };
+
+  const errorObj = updateProfileMutation.error as {
+    response?: { data?: { message?: string; errors?: Record<string, string[]> } };
+  } | null;
+  const firstFieldError = errorObj?.response?.data?.errors
+    ? Object.values(errorObj.response.data.errors).flat()[0]
+    : null;
+  const updateError = updateProfileMutation.isError
+    ? (firstFieldError ?? errorObj?.response?.data?.message ?? 'Could not save profile changes.')
+    : null;
 
   const telegramReady = form.notify_telegram && form.telegram_chat_id.trim() !== '';
 
@@ -145,7 +215,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <h1 className="text-xl font-bold text-slate-900">My Profile &amp; Job Preferences</h1>
                 <p className="text-sm text-slate-500">
-                  Select one or more professions and configure how you receive vacancy alerts.
+                  Edit your account details, choose or type multiple professions, and manage alerts.
                 </p>
               </div>
               {savedBanner && (
@@ -155,6 +225,13 @@ export const DashboardPage: React.FC = () => {
               )}
             </div>
 
+            {updateError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{updateError}</span>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
@@ -163,6 +240,17 @@ export const DashboardPage: React.FC = () => {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
                 />
               </div>
@@ -178,9 +266,20 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Preferred Location</label>
+                <input
+                  type="text"
+                  value={form.preferred_location}
+                  onChange={(e) => setForm({ ...form, preferred_location: e.target.value })}
+                  placeholder="Addis Ababa"
+                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Professions / Departments (select one or multiple)
+                  Professions / Departments (select listed or type custom)
                 </label>
                 <MultiDepartmentPicker
                   categories={categories}
@@ -221,18 +320,7 @@ export const DashboardPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Preferred Location</label>
-                <input
-                  type="text"
-                  value={form.preferred_location}
-                  onChange={(e) => setForm({ ...form, preferred_location: e.target.value })}
-                  placeholder="Addis Ababa"
-                  className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-                />
-              </div>
-
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1">Alert Frequency</label>
                 <select
                   value={form.alert_frequency}
@@ -245,6 +333,60 @@ export const DashboardPage: React.FC = () => {
                   <option value="daily">Daily Digest (one summary at 08:00 AM)</option>
                 </select>
               </div>
+            </div>
+
+            {/* Optional Change Password */}
+            <div className="border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setShowPasswordFields((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-brand-blue"
+              >
+                <Lock className="w-4 h-4" />
+                <span>{showPasswordFields ? 'Hide Password Change' : 'Change Password'}</span>
+              </button>
+
+              {showPasswordFields && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Current Password
+                    </label>
+                    <PasswordInput
+                      value={form.current_password}
+                      onChange={(e) => setForm({ ...form, current_password: e.target.value })}
+                      placeholder="Current password"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      New Password
+                    </label>
+                    <PasswordInput
+                      minLength={8}
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      placeholder="Min 8 chars"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Confirm New Password
+                    </label>
+                    <PasswordInput
+                      minLength={8}
+                      value={form.password_confirmation}
+                      onChange={(e) =>
+                        setForm({ ...form, password_confirmation: e.target.value })
+                      }
+                      placeholder="Repeat password"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Notification Channels */}
@@ -260,7 +402,13 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => testNotificationMutation.mutate()}
+                  onClick={() =>
+                    testNotificationMutation.mutate({
+                      notify_email: form.notify_email,
+                      notify_telegram: form.notify_telegram,
+                      telegram_chat_id: form.telegram_chat_id,
+                    })
+                  }
                   disabled={testNotificationMutation.isPending}
                   className="text-xs font-medium text-brand-blue border border-blue-200 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
                 >
@@ -294,7 +442,7 @@ export const DashboardPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Delivered to <span className="font-medium text-slate-700">{activeUser?.email}</span>
+                    Delivered to <span className="font-medium text-slate-700">{form.email || activeUser?.email}</span>
                   </p>
                   <label className="inline-flex items-center gap-2 text-sm text-slate-700 pt-1">
                     <input
@@ -322,24 +470,54 @@ export const DashboardPage: React.FC = () => {
                             : 'bg-slate-200 text-slate-600'
                       }`}
                     >
-                      {telegramReady ? 'Active' : form.notify_telegram ? 'Needs Chat ID' : 'Paused'}
+                      {telegramReady ? 'Active' : form.notify_telegram ? 'Needs Chat ID / @username' : 'Paused'}
                     </span>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-600 mb-1">
-                      Telegram Chat ID
+                      Telegram @username or Chat ID
                     </label>
                     <input
                       type="text"
                       value={form.telegram_chat_id}
-                      onChange={(e) => setForm({ ...form, telegram_chat_id: e.target.value })}
-                      placeholder="e.g. 123456789"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setForm({
+                          ...form,
+                          telegram_chat_id: val,
+                          notify_telegram: val.trim() !== '' ? true : form.notify_telegram,
+                        });
+                      }}
+                      placeholder="@yourusername or 123456789"
                       className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Message <code className="bg-slate-200/60 px-1 rounded">@userinfobot</code> on Telegram to copy your Chat ID, start our alert bot once, then save.
-                  </p>
+                  {notifStatus && !notifStatus.telegram_configured ? (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-md px-2.5 py-1.5 leading-relaxed">
+                      Server Telegram bot token is not set yet. Add a <code className="font-mono">TELEGRAM_BOT_TOKEN</code> from <code className="font-mono">@BotFather</code> in <code className="font-mono">backend/.env</code> to send live Telegram messages.
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      {notifStatus?.telegram_bot_username ? (
+                        <>
+                          Start{' '}
+                          <a
+                            href={`https://t.me/${notifStatus.telegram_bot_username}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-brand-blue underline font-medium"
+                          >
+                            @{notifStatus.telegram_bot_username}
+                          </a>{' '}
+                          on Telegram first, then enter your <code className="bg-slate-200/60 px-1 rounded">@username</code> or Chat ID and click Send Test Alert.
+                        </>
+                      ) : (
+                        <>
+                          Start our alert bot on Telegram (or get your numeric ID from <code className="bg-slate-200/60 px-1 rounded">@userinfobot</code>), enter it above, and click Send Test Alert.
+                        </>
+                      )}
+                    </p>
+                  )}
                   <label className="inline-flex items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"

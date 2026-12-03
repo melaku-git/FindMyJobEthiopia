@@ -17,10 +17,24 @@ class JobController extends Controller
                     ->orWhere('deadline', '>=', now()->subDays(1)->toDateString());
             });
 
-        if ($request->filled('categories')) {
-            $categoryIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('categories')))));
-            if ($categoryIds !== []) {
-                $query->whereIn('category_id', $categoryIds);
+        if ($request->filled('categories') || $request->filled('keywords')) {
+            $categoryIds = $request->filled('categories')
+                ? array_values(array_filter(array_map('intval', explode(',', (string) $request->input('categories')))))
+                : [];
+            $keywords = $request->filled('keywords')
+                ? array_values(array_filter(array_map('trim', explode(',', (string) $request->input('keywords')))))
+                : [];
+
+            if ($categoryIds !== [] || $keywords !== []) {
+                $query->where(function ($q) use ($categoryIds, $keywords) {
+                    if ($categoryIds !== []) {
+                        $q->whereIn('category_id', $categoryIds);
+                    }
+                    foreach ($keywords as $kw) {
+                        $q->orWhere('title', 'like', '%' . $kw . '%')
+                            ->orWhere('description', 'like', '%' . $kw . '%');
+                    }
+                });
             }
         } elseif ($request->filled('category')) {
             $query->where('category_id', $request->integer('category'));
