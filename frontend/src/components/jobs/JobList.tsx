@@ -20,7 +20,7 @@ export const JobList: React.FC<JobListProps> = ({
     return (
       <div className="space-y-4">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="bg-white rounded-xl h-36 animate-pulse border border-gray-100" />
+          <div key={i} className="bg-white rounded-xl h-36 animate-pulse border border-slate-200" />
         ))}
       </div>
     );
@@ -29,7 +29,6 @@ export const JobList: React.FC<JobListProps> = ({
   if (jobs.length === 0) {
     return (
       <EmptyState
-        icon="🔍"
         title="No vacancies found"
         description="Try adjusting your filters or search terms"
       />

@@ -22,8 +22,9 @@ class ApiPlatformTest extends TestCase
         $response = $this->getJson('/api/categories');
 
         $response->assertOk()
-            ->assertJsonCount(13)
+            ->assertJsonCount(38)
             ->assertJsonFragment(['slug' => 'computer-science'])
+            ->assertJsonFragment(['slug' => 'mechanical-engineering'])
             ->assertJsonFragment(['slug' => 'human-resources']);
     }
 

@@ -43,11 +43,11 @@ class TelegramNotificationService
         $org = htmlspecialchars((string) ($job['organization_name'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8');
         $url = $job['source_url'] ?? '#';
 
-        $message = "🆕 <b>New Job: {$title}</b>\n\n"
-            . "🏢 <b>Organization:</b> {$org}\n"
-            . "📍 <b>Location:</b> {$location}\n"
-            . "⏰ <b>Deadline:</b> {$deadline}\n\n"
-            . "🔗 <a href='{$url}'>Apply Now</a>\n\n"
+        $message = "<b>New Job: {$title}</b>\n\n"
+            . "<b>Organization:</b> {$org}\n"
+            . "<b>Location:</b> {$location}\n"
+            . "<b>Deadline:</b> {$deadline}\n\n"
+            . "<a href='{$url}'>Apply Now</a>\n\n"
             . '— FindMyJob Ethiopia';
 
         return $this->sendMessage($chatId, $message);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bookmark } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
 import { JobCard } from '../components/jobs/JobCard';
 import { Spinner } from '../components/common/Spinner';
@@ -36,7 +37,7 @@ export const SavedJobsPage: React.FC = () => {
             <Spinner label="Loading saved jobs..." />
           ) : savedJobs.length === 0 ? (
             <EmptyState
-              icon="🔖"
+              icon={<Bookmark className="w-5 h-5" />}
               title="No saved jobs yet"
               description="Bookmark vacancies while browsing to revisit and apply later."
               action={

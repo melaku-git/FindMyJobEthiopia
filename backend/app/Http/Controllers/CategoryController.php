@@ -10,7 +10,7 @@ class CategoryController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Category::orderBy('name')->get(['id', 'name', 'slug', 'icon', 'color'])
+            Category::orderBy('name')->get(['id', 'name', 'slug', 'keywords', 'icon', 'color'])
         );
     }
 }

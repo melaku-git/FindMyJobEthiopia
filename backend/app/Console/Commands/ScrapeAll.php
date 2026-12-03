@@ -51,7 +51,7 @@ class ScrapeAll extends Command
             foreach ($jobSources as $index => $jobSource) {
                 $num = $index + 1;
                 $this->newLine();
-                $this->info("📡 Source {$num}: {$jobSource->name} ({$jobSource->slug})...");
+                $this->info("[{$num}] {$jobSource->name} ({$jobSource->slug})...");
 
                 try {
                     $scraper = $this->resolveScraper($jobSource, $genericFeed);
@@ -63,14 +63,14 @@ class ScrapeAll extends Command
                         'last_error' => null,
                     ]);
 
-                    $this->info("   ✅ Saved {$count} new jobs");
+                    $this->info("   Saved {$count} new jobs");
                     $total += $count;
                 } catch (\Throwable $e) {
                     $jobSource->update([
                         'last_scraped_at' => now(),
                         'last_error' => $e->getMessage(),
                     ]);
-                    $this->error("   ❌ {$jobSource->name} failed: " . $e->getMessage());
+                    $this->error("   {$jobSource->name} failed: " . $e->getMessage());
                 }
             }
         }
@@ -112,13 +112,13 @@ class ScrapeAll extends Command
 
         foreach ($sources as $label => $scraper) {
             $this->newLine();
-            $this->info("📡 {$label}...");
+            $this->info("{$label}...");
             try {
                 $count = $scraper->scrape();
-                $this->info("   ✅ Saved {$count} new jobs");
+                $this->info("   Saved {$count} new jobs");
                 $total += $count;
             } catch (\Throwable $e) {
-                $this->error("   ❌ {$label} failed: " . $e->getMessage());
+                $this->error("   {$label} failed: " . $e->getMessage());
             }
         }
 

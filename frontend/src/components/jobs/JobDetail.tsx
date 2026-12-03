@@ -2,6 +2,7 @@ import React from 'react';
 import { Bookmark, Building2, Calendar, ExternalLink, Eye, GraduationCap, MapPin } from 'lucide-react';
 import type { Job } from '../../types/job';
 import { Badge } from '../common/Badge';
+import { DepartmentIcon } from '../common/DepartmentIcon';
 
 interface JobDetailProps {
   job: Job;
@@ -34,7 +35,10 @@ export const JobDetail: React.FC<JobDetailProps> = ({ job, isSaved = false, onTo
             {job.job_type && <Badge variant="gray">{job.job_type}</Badge>}
             {job.category && (
               <Badge variant="gold">
-                {job.category.icon} {job.category.name}
+                <span className="inline-flex items-center gap-1">
+                  <DepartmentIcon icon={job.category.icon} className="w-3.5 h-3.5" />
+                  {job.category.name}
+                </span>
               </Badge>
             )}
           </div>
@@ -87,7 +91,7 @@ export const JobDetail: React.FC<JobDetailProps> = ({ job, isSaved = false, onTo
         </div>
         <div className="flex items-center gap-2 text-gray-600">
           <Eye className="w-4 h-4 text-brand-blue shrink-0" />
-          <span>{job.view_count} views · via {job.source}</span>
+          <span>{job.view_count} views</span>
         </div>
       </div>
 

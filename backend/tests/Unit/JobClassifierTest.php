@@ -39,6 +39,19 @@ class JobClassifierTest extends TestCase
         $this->assertSame($expected->id, $categoryId);
     }
 
+    public function test_classifier_matches_mechanical_engineering_jobs(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $categoryId = JobClassifierService::classify(
+            'Senior Mechanical Engineer',
+            'Maintain HVAC, piping, and industrial machinery systems.'
+        );
+
+        $expected = Category::where('slug', 'mechanical-engineering')->firstOrFail();
+        $this->assertSame($expected->id, $categoryId);
+    }
+
     public function test_duplicate_detector_returns_false_when_not_present(): void
     {
         $this->assertFalse(DuplicateDetectorService::exists('reliefweb', '999999'));
