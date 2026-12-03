@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, RefreshCw, Search, Settings, Sparkles } from 'lucide-react';
+import { RefreshCw, Search, Settings, Sparkles } from 'lucide-react';
 import {
   fetchForYouJobs,
   fetchSavedJobs,
@@ -90,16 +90,6 @@ export const ForYouPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {recentJobs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPopupDismissed((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white px-2.5 py-2 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>{recentJobs.length} New</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => refetch()}
