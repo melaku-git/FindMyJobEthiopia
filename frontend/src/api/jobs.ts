@@ -2,6 +2,15 @@ import api from './axios';
 import type { Category } from '../types/category';
 import type { Job, JobFilters, JobSource, PaginatedJobs, SavedJobItem } from '../types/job';
 
+export const getRecentVacancies = (jobs: Job[], hours = 48): Job[] => {
+  const cutoff = Date.now() - hours * 60 * 60 * 1000;
+  return jobs.filter((job) => {
+    if (!job.posted_at) return false;
+    const timestamp = Date.parse(job.posted_at);
+    return !Number.isNaN(timestamp) && timestamp >= cutoff;
+  });
+};
+
 export const fetchJobs = async (filters: JobFilters): Promise<PaginatedJobs> => {
   const { data } = await api.get<PaginatedJobs>('/jobs', { params: filters });
   return data;

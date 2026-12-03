@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, Search, Settings, Sparkles } from 'lucide-react';
+import { Bell, RefreshCw, Search, Settings, Sparkles } from 'lucide-react';
 import {
   fetchForYouJobs,
   fetchSavedJobs,
+  getRecentVacancies,
   removeSavedJob,
   saveJob,
 } from '../api/jobs';
 import { fetchProfile } from '../api/auth';
 import { JobCard } from '../components/jobs/JobCard';
+import { RecentVacanciesPopup } from '../components/jobs/RecentVacanciesPopup';
 import { EmptyState } from '../components/common/EmptyState';
 import { useAuthStore } from '../store/authStore';
 
@@ -17,6 +19,7 @@ export const ForYouPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [popupDismissed, setPopupDismissed] = useState(false);
 
   const { data: profile } = useQuery({
     queryKey: ['profile'],
@@ -67,7 +70,8 @@ export const ForYouPage: React.FC = () => {
     },
   });
 
-  const jobs = jobsData?.data ?? [];
+  const jobs = useMemo(() => jobsData?.data ?? [], [jobsData]);
+  const recentJobs = useMemo(() => getRecentVacancies(jobs), [jobs]);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -86,6 +90,16 @@ export const ForYouPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {recentJobs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPopupDismissed((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white px-2.5 py-2 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>{recentJobs.length} New</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => refetch()}
@@ -189,6 +203,15 @@ export const ForYouPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Small Red Floating Pop-up Notification for Recently Released Vacancies */}
+      {recentJobs.length > 0 && !popupDismissed && (
+        <RecentVacanciesPopup
+          jobs={recentJobs}
+          onClose={() => setPopupDismissed(true)}
+          className="fixed bottom-4 right-4 z-50"
+        />
+      )}
     </div>
   );
 };

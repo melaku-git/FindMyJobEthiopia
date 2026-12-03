@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -13,19 +13,44 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { fetchSavedJobs } from '../../api/jobs';
+import { fetchForYouJobs, fetchSavedJobs, getRecentVacancies } from '../../api/jobs';
+import { RecentVacanciesPopup } from '../jobs/RecentVacanciesPopup';
 import { useAuthStore } from '../../store/authStore';
 
 export const Navbar: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const { data: savedJobs = [] } = useQuery({
     queryKey: ['saved-jobs'],
     queryFn: fetchSavedJobs,
     enabled: isAuthenticated,
   });
+
+  const { data: recentForYouData } = useQuery({
+    queryKey: ['for-you-recent'],
+    queryFn: () => fetchForYouJobs({ per_page: 50 }),
+    enabled: isAuthenticated,
+    refetchInterval: 1000 * 60 * 5,
+  });
+
+  const recentJobs = useMemo(
+    () => getRecentVacancies(recentForYouData?.data ?? []),
+    [recentForYouData]
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (popupRef.current && !popupRef.current.contains(event.target as Node)) {
+        setRecentOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -48,9 +73,35 @@ export const Navbar: React.FC = () => {
             <Link to="/" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
               Home
             </Link>
-            <Link to="/for-you" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
-              For You
-            </Link>
+
+            <div className="relative flex items-center gap-1.5" ref={popupRef}>
+              <Link to="/for-you" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
+                For You
+              </Link>
+              {isAuthenticated && recentJobs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setRecentOpen((prev) => !prev)}
+                  aria-label="View recently released vacancies"
+                  title="Recently released vacancies"
+                  className="inline-flex items-center justify-center bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold leading-none px-1.5 py-0.5 rounded-full transition-colors cursor-pointer"
+                >
+                  {recentJobs.length > 99 ? '99+' : recentJobs.length}
+                </button>
+              )}
+
+              {recentOpen && recentJobs.length > 0 && (
+                <RecentVacanciesPopup
+                  jobs={recentJobs}
+                  onClose={() => setRecentOpen(false)}
+                  onSelectJob={() => setRecentOpen(false)}
+                  footerLinkTo="/for-you"
+                  footerLinkLabel="Open For You feed"
+                  className="absolute left-0 top-full mt-2 z-50"
+                />
+              )}
+            </div>
+
             <Link to="/jobs" className="text-sm text-slate-600 hover:text-brand-blue font-medium">
               Browse Jobs
             </Link>
@@ -113,9 +164,16 @@ export const Navbar: React.FC = () => {
             <Link
               to="/for-you"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
+              className="flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg font-medium"
             >
-              <Sparkles className="w-4 h-4 text-slate-400" /> For You
+              <span className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 text-slate-400" /> For You
+              </span>
+              {isAuthenticated && recentJobs.length > 0 && (
+                <span className="text-[10px] font-bold bg-red-600 text-white px-1.5 py-0.5 rounded-full leading-none">
+                  {recentJobs.length > 99 ? '99+' : recentJobs.length}
+                </span>
+              )}
             </Link>
             <Link
               to="/jobs"

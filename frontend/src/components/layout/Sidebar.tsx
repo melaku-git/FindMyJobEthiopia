@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, Bookmark, Briefcase, Sparkles, User } from 'lucide-react';
-import { fetchSavedJobs } from '../../api/jobs';
+import { fetchForYouJobs, fetchSavedJobs, getRecentVacancies } from '../../api/jobs';
 import { useAuthStore } from '../../store/authStore';
 
 export const Sidebar: React.FC = () => {
@@ -14,6 +14,15 @@ export const Sidebar: React.FC = () => {
     queryFn: fetchSavedJobs,
     enabled: isAuthenticated,
   });
+
+  const { data: recentForYouData } = useQuery({
+    queryKey: ['for-you-recent'],
+    queryFn: () => fetchForYouJobs({ per_page: 50 }),
+    enabled: isAuthenticated,
+    refetchInterval: 1000 * 60 * 5,
+  });
+
+  const recentCount = getRecentVacancies(recentForYouData?.data ?? []).length;
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
@@ -38,6 +47,11 @@ export const Sidebar: React.FC = () => {
         <span className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4" /> For You
         </span>
+        {recentCount > 0 && (
+          <span className="text-[10px] font-bold bg-red-600 text-white px-1.5 py-0.5 rounded-full leading-none">
+            {recentCount > 99 ? '99+' : recentCount}
+          </span>
+        )}
       </NavLink>
       <NavLink to="/saved-jobs" className={linkClass}>
         <span className="flex items-center gap-2.5">
