@@ -767,4 +767,22 @@ XML;
             'channel' => 'telegram',
         ]);
     }
+
+    public function test_cron_endpoints_require_bearer_secret_and_execute_tasks(): void
+    {
+        config(['services.cron.secret' => 'vercel-cron-secret-123']);
+
+        $this->getJson('/api/cron/reminders')->assertStatus(401);
+        $this->withHeader('Authorization', 'Bearer wrong')->getJson('/api/cron/reminders')->assertStatus(401);
+
+        $this->withHeader('Authorization', 'Bearer vercel-cron-secret-123')
+            ->getJson('/api/cron/reminders')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok');
+
+        $this->withHeader('Authorization', 'Bearer vercel-cron-secret-123')
+            ->getJson('/api/cron/digest')
+            ->assertOk()
+            ->assertJsonPath('task', 'jobs:send-digest');
+    }
 }

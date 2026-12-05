@@ -39,6 +39,10 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
     ],
 
+    'cron' => [
+        'secret' => env('CRON_SECRET', ''),
+    ],
+
     'scrapers' => [
         'reliefweb' => [
             'appname' => env('RELIEFWEB_APPNAME', 'findmyjob-ethiopia'),

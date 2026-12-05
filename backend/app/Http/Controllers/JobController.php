@@ -8,11 +8,13 @@ use App\Services\JobMatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class JobController extends Controller
 {
     public function index(JobFilterRequest $request): JsonResponse
     {
+        $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])
             ->activeOpen();
 
@@ -25,13 +27,13 @@ class JobController extends Controller
                 : [];
 
             if ($categoryIds !== [] || $keywords !== []) {
-                $query->where(function ($q) use ($categoryIds, $keywords) {
+                $query->where(function ($q) use ($categoryIds, $keywords, $like) {
                     if ($categoryIds !== []) {
                         $q->whereIn('category_id', $categoryIds);
                     }
                     foreach ($keywords as $kw) {
-                        $q->orWhere('title', 'like', '%'.$kw.'%')
-                            ->orWhere('description', 'like', '%'.$kw.'%');
+                        $q->orWhere('title', $like, '%'.$kw.'%')
+                            ->orWhere('description', $like, '%'.$kw.'%');
                     }
                 });
             }
@@ -48,32 +50,32 @@ class JobController extends Controller
         }
 
         if ($request->filled('qualification')) {
-            $query->where('qualification_required', 'like', '%'.$request->string('qualification').'%');
+            $query->where('qualification_required', $like, '%'.$request->string('qualification').'%');
         }
 
         if ($request->filled('experience')) {
-            $query->where('experience_required', 'like', '%'.$request->string('experience').'%');
+            $query->where('experience_required', $like, '%'.$request->string('experience').'%');
         }
 
         if ($request->filled('location')) {
-            $query->where('location', 'like', '%'.$request->string('location').'%');
+            $query->where('location', $like, '%'.$request->string('location').'%');
         }
 
         if (filter_var($request->input('fresh_graduate'), FILTER_VALIDATE_BOOLEAN)) {
-            $query->where(function ($q) {
-                $q->where('experience_required', 'like', '%fresh%')
-                    ->orWhere('experience_required', 'like', '%0%year%')
-                    ->orWhere('experience_required', 'like', '%no experience%')
+            $query->where(function ($q) use ($like) {
+                $q->where('experience_required', $like, '%fresh%')
+                    ->orWhere('experience_required', $like, '%0%year%')
+                    ->orWhere('experience_required', $like, '%no experience%')
                     ->orWhereNull('experience_required');
             });
         }
 
         if ($request->filled('search')) {
             $search = $request->string('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', '%'.$search.'%')
-                    ->orWhere('organization_name', 'like', '%'.$search.'%')
-                    ->orWhere('description', 'like', '%'.$search.'%');
+            $query->where(function ($q) use ($search, $like) {
+                $q->where('title', $like, '%'.$search.'%')
+                    ->orWhere('organization_name', $like, '%'.$search.'%')
+                    ->orWhere('description', $like, '%'.$search.'%');
             });
         }
 
@@ -112,11 +114,12 @@ class JobController extends Controller
             ->activeOpen();
 
         if ($request->filled('search')) {
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $search = trim((string) $request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', '%'.$search.'%')
-                    ->orWhere('organization_name', 'like', '%'.$search.'%')
-                    ->orWhere('description', 'like', '%'.$search.'%');
+            $query->where(function ($q) use ($search, $like) {
+                $q->where('title', $like, '%'.$search.'%')
+                    ->orWhere('organization_name', $like, '%'.$search.'%')
+                    ->orWhere('description', $like, '%'.$search.'%');
             });
         }
 

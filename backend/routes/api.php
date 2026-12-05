@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\JobSourceController;
 use App\Http\Controllers\NotificationController;
@@ -16,6 +17,11 @@ Route::get('/jobs/{id}', [JobController::class, 'show'])->whereNumber('id');
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/sources', [JobSourceController::class, 'index']);
 Route::post('/subscribe', [SubscriptionController::class, 'store']);
+
+// Scheduled cron trigger endpoints (secured by CRON_SECRET Bearer token)
+Route::get('/cron/scrape', [CronController::class, 'scrape']);
+Route::get('/cron/digest', [CronController::class, 'digest']);
+Route::get('/cron/reminders', [CronController::class, 'reminders']);
 
 // Auth routes
 Route::post('/register', [AuthController::class, 'register']);
