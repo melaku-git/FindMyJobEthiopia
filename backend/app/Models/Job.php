@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,5 +71,18 @@ class Job extends Model
     public function notificationLogs(): HasMany
     {
         return $this->hasMany(NotificationLog::class);
+    }
+
+    /**
+     * Scope query to active vacancies whose application deadline is still open (1-day grace).
+     */
+    public function scopeActiveOpen(Builder $query): Builder
+    {
+        $cutoff = now()->subDays(1)->toDateString();
+
+        return $query->where('is_active', true)
+            ->where(function (Builder $q) use ($cutoff) {
+                $q->whereNull('deadline')->orWhere('deadline', '>=', $cutoff);
+            });
     }
 }

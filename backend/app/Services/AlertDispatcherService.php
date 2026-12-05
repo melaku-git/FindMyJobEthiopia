@@ -79,6 +79,32 @@ class AlertDispatcherService
     }
 
     /**
+     * Dispatch up to $limit active matching open vacancies immediately for a single user.
+     */
+    public function dispatchRecentMatchesForUser(User $user, int $limit = 5): int
+    {
+        $hasEmail = (bool) $user->notify_email;
+        $hasTelegram = (bool) ($user->notify_telegram && ! empty($user->telegram_chat_id));
+
+        if (! $hasEmail && ! $hasTelegram) {
+            return 0;
+        }
+
+        $recentJobs = Job::with('category')
+            ->activeOpen()
+            ->orderByDesc('posted_at')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get();
+
+        if ($recentJobs->isEmpty()) {
+            return 0;
+        }
+
+        return $this->dispatchForUser($user, $recentJobs, $limit);
+    }
+
+    /**
      * @param  Collection<int, Job>  $matching
      */
     private function sendEmailBatchToUser(User $user, Collection $matching): int

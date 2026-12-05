@@ -62,6 +62,7 @@ export const DashboardPage: React.FC = () => {
   });
 
   const [savedBanner, setSavedBanner] = useState(false);
+  const [telegramWarning, setTelegramWarning] = useState<string | null>(null);
   const [showPasswordFields, setShowPasswordFields] = useState(false);
 
   useEffect(() => {
@@ -90,6 +91,7 @@ export const DashboardPage: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedBanner(false);
+    setTelegramWarning(null);
     const payload = {
       name: form.name,
       email: form.email,
@@ -113,8 +115,9 @@ export const DashboardPage: React.FC = () => {
     };
 
     updateProfileMutation.mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (updated) => {
         setSavedBanner(true);
+        setTelegramWarning(updated.telegram_warning ?? null);
         setForm((prev) => ({
           ...prev,
           current_password: '',
@@ -168,6 +171,13 @@ export const DashboardPage: React.FC = () => {
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{updateError}</span>
+              </div>
+            )}
+
+            {telegramWarning && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg px-4 py-3 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{telegramWarning}</span>
               </div>
             )}
 

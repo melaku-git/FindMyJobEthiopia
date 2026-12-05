@@ -12,6 +12,7 @@ export interface User {
   notify_email: boolean;
   notify_telegram: boolean;
   alert_frequency: 'instant' | 'daily';
+  telegram_warning?: string | null;
   created_at?: string;
 }
 

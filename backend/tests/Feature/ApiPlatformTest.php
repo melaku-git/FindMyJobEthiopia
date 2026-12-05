@@ -74,6 +74,7 @@ class ApiPlatformTest extends TestCase
 
     public function test_auth_profile_saved_jobs_and_notifications_require_sanctum(): void
     {
+        Notification::fake();
         $this->getJson('/api/user')->assertStatus(401);
         $this->getJson('/api/saved-jobs')->assertStatus(401);
 
@@ -673,5 +674,91 @@ XML;
         $this->artisan('jobs:remind-saved')
             ->expectsOutputToContain('Sent 0 saved-job deadline reminders.')
             ->assertExitCode(0);
+    }
+
+    public function test_profile_save_resolves_telegram_warns_when_unresolved_and_dispatches_initial_matches(): void
+    {
+        $this->seed(CategorySeeder::class);
+        Notification::fake();
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+
+        $itCategory = Category::where('slug', 'computer-science')->firstOrFail();
+
+        $matchingJob = Job::create([
+            'category_id' => $itCategory->id,
+            'title' => 'Backend Systems Engineer',
+            'organization_name' => 'Addis Cloud',
+            'location' => 'Addis Ababa',
+            'description' => 'Laravel and PHP systems role.',
+            'source_url' => 'https://example.com/jobs/onboarding-1',
+            'source' => 'ethiojobs',
+            'is_active' => true,
+            'posted_at' => now()->toDateString(),
+            'deadline' => now()->addDays(7)->toDateString(),
+        ]);
+
+        Http::fake([
+            'api.telegram.org/botfake-bot-token/getUpdates*' => Http::response([
+                'ok' => true,
+                'result' => [
+                    [
+                        'message' => [
+                            'from' => ['id' => 77889900, 'username' => 'friend_tg'],
+                            'chat' => ['id' => 77889900, 'username' => 'friend_tg'],
+                        ],
+                    ],
+                ],
+            ], 200),
+            'api.telegram.org/botfake-bot-token/sendMessage' => Http::response(['ok' => true], 200),
+        ]);
+
+        $register = $this->postJson('/api/register', [
+            'name' => 'Friend Tester',
+            'email' => 'friend@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'departments' => ['Computer Science & IT'],
+        ]);
+
+        $register->assertCreated()
+            ->assertJsonPath('user.notify_email', true)
+            ->assertJsonPath('user.notify_telegram', false)
+            ->assertJsonPath('user.alert_frequency', 'instant');
+
+        $token = $register->json('token');
+
+        $unresolved = $this->withToken($token)->putJson('/api/user', [
+            'telegram_chat_id' => '@not_started_yet',
+            'notify_telegram' => true,
+            'departments' => ['Computer Science & IT'],
+        ]);
+
+        $unresolved->assertOk();
+        $this->assertNotEmpty($unresolved->json('telegram_warning'));
+
+        $resolved = $this->withToken($token)->putJson('/api/user', [
+            'telegram_chat_id' => '@friend_tg',
+            'notify_telegram' => true,
+            'notify_email' => true,
+            'departments' => ['Computer Science & IT'],
+        ]);
+
+        $resolved->assertOk()
+            ->assertJsonPath('telegram_chat_id', '77889900')
+            ->assertJsonMissingPath('telegram_warning');
+
+        $user = User::where('email', 'friend@example.com')->firstOrFail();
+
+        Notification::assertSentTo($user, \App\Notifications\NewJobMatchNotification::class);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $user->id,
+            'job_id' => $matchingJob->id,
+            'channel' => 'email',
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $user->id,
+            'job_id' => $matchingJob->id,
+            'channel' => 'telegram',
+        ]);
     }
 }

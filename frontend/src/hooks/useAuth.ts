@@ -30,6 +30,9 @@ export const useAuth = () => {
     onSuccess: (updated) => {
       setUser(updated);
       queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['for-you-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['for-you-recent'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 

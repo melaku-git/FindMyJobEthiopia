@@ -138,13 +138,9 @@ class NotificationController extends Controller
     public function sendMatching(Request $request, AlertDispatcherService $dispatcher): JsonResponse
     {
         $user = $request->user();
-        $cutoff = now()->subDays(1)->toDateString();
 
         $activeJobs = Job::with('category')
-            ->where('is_active', true)
-            ->where(function ($q) use ($cutoff) {
-                $q->whereNull('deadline')->orWhere('deadline', '>=', $cutoff);
-            })
+            ->activeOpen()
             ->orderByDesc('posted_at')
             ->orderByDesc('id')
             ->limit(250)

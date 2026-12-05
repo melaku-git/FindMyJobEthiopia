@@ -14,11 +14,7 @@ class JobController extends Controller
     public function index(JobFilterRequest $request): JsonResponse
     {
         $query = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])
-            ->where('is_active', true)
-            ->where(function ($q) {
-                $q->whereNull('deadline')
-                    ->orWhere('deadline', '>=', now()->subDays(1)->toDateString());
-            });
+            ->activeOpen();
 
         if ($request->filled('categories') || $request->filled('keywords')) {
             $categoryIds = $request->filled('categories')
@@ -111,13 +107,9 @@ class JobController extends Controller
     public function forYou(Request $request): JsonResponse
     {
         $user = $request->user();
-        $cutoff = now()->subDays(1)->toDateString();
 
         $query = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])
-            ->where('is_active', true)
-            ->where(function ($q) use ($cutoff) {
-                $q->whereNull('deadline')->orWhere('deadline', '>=', $cutoff);
-            });
+            ->activeOpen();
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));

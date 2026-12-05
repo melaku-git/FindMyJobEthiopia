@@ -32,12 +32,15 @@ class AuthController extends Controller
             'qualification' => $validated['qualification'] ?? null,
             'experience_level' => $validated['experience_level'] ?? null,
             'preferred_location' => $validated['preferred_location'] ?? null,
+            'notify_email' => true,
+            'notify_telegram' => false,
+            'alert_frequency' => 'instant',
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
+            'user' => $user->fresh(),
             'token' => $token,
         ], 201);
     }
