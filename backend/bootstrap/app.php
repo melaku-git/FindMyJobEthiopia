@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         CleanExpiredJobs::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(function ($request, $e) {
