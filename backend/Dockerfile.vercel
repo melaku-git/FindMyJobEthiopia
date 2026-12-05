@@ -4,11 +4,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
         unzip \
         libcurl4-openssl-dev \
+        libonig-dev \
         libxml2-dev \
         libzip-dev \
         libpq-dev \
     && docker-php-ext-install -j"$(nproc)" \
-        pdo \
         pdo_mysql \
         pdo_pgsql \
         mbstring \
@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
-# Serve Laravel public directory on port 80 (required by Vercel container functions)
+# Serve Laravel public directory on port 80 (or dynamic $PORT via entrypoint)
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
@@ -35,6 +35,7 @@ RUN composer install --no-dev --no-scripts --optimize-autoloader --no-interactio
 COPY . .
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \
     && chmod +x /var/www/html/docker-entrypoint.sh
