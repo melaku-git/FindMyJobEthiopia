@@ -18,9 +18,7 @@ class SendJobNotificationJob implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public int $jobId)
-    {
-    }
+    public function __construct(public int $jobId) {}
 
     public function handle(): void
     {
@@ -40,14 +38,16 @@ class SendJobNotificationJob implements ShouldQueue
             ->get()
             ->filter(fn (User $user) => JobMatcherService::matchesUser($job, $user));
 
-        foreach ($users as $user) {
-            if ($user->notify_email) {
-                $alreadySent = NotificationLog::where('user_id', $user->id)
-                    ->where('job_id', $job->id)
-                    ->where('channel', 'email')
-                    ->exists();
+        if ($users->isNotEmpty()) {
+            $existingLogs = NotificationLog::where('job_id', $job->id)
+                ->whereIn('user_id', $users->pluck('id'))
+                ->get(['user_id', 'channel'])
+                ->groupBy('user_id');
 
-                if (! $alreadySent) {
+            foreach ($users as $user) {
+                $userChannels = $existingLogs->get($user->id)?->pluck('channel')->all() ?? [];
+
+                if ($user->notify_email && ! in_array('email', $userChannels, true)) {
                     try {
                         $user->notify(new NewJobMatchNotification($job));
                         NotificationLog::create([
@@ -57,18 +57,11 @@ class SendJobNotificationJob implements ShouldQueue
                             'sent_at' => now(),
                         ]);
                     } catch (\Throwable $e) {
-                        Log::warning("Failed email alert for user {$user->id} (job {$job->id}): " . $e->getMessage());
+                        Log::warning("Failed email alert for user {$user->id} (job {$job->id}): ".$e->getMessage());
                     }
                 }
-            }
 
-            if ($user->notify_telegram && ! empty($user->telegram_chat_id)) {
-                $alreadySent = NotificationLog::where('user_id', $user->id)
-                    ->where('job_id', $job->id)
-                    ->where('channel', 'telegram')
-                    ->exists();
-
-                if (! $alreadySent) {
+                if ($user->notify_telegram && ! empty($user->telegram_chat_id) && ! in_array('telegram', $userChannels, true)) {
                     try {
                         $sent = (new TelegramJobNotification($job))->sendToTelegram($user->telegram_chat_id);
                         if ($sent) {
@@ -81,14 +74,13 @@ class SendJobNotificationJob implements ShouldQueue
                         }
                         usleep(40000);
                     } catch (\Throwable $e) {
-                        Log::warning("Failed Telegram alert for user {$user->id} (job {$job->id}): " . $e->getMessage());
+                        Log::warning("Failed Telegram alert for user {$user->id} (job {$job->id}): ".$e->getMessage());
                     }
                 }
             }
         }
 
-        $subscriptions = Subscription::where('is_active', true)
-            ->whereNull('user_id')
+        $subscriptions = Subscription::guestActive()
             ->get()
             ->filter(fn (Subscription $sub) => JobMatcherService::matchesSubscription($job, $sub));
 
@@ -97,7 +89,7 @@ class SendJobNotificationJob implements ShouldQueue
                 Notification::route('mail', $subscription->email)
                     ->notify(new NewJobMatchNotification($job));
             } catch (\Throwable $e) {
-                Log::warning("Failed guest subscription email ({$subscription->email}): " . $e->getMessage());
+                Log::warning("Failed guest subscription email ({$subscription->email}): ".$e->getMessage());
             }
         }
     }

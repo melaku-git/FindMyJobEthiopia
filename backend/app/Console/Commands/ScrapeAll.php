@@ -73,7 +73,7 @@ class ScrapeAll extends Command
                         'last_scraped_at' => now(),
                         'last_error' => $e->getMessage(),
                     ]);
-                    $this->error("   {$jobSource->name} failed: " . $e->getMessage());
+                    $this->error("   {$jobSource->name} failed: ".$e->getMessage());
                 }
             }
         }
@@ -132,7 +132,7 @@ class ScrapeAll extends Command
                 $this->info("   Saved {$count} new jobs");
                 $total += $count;
             } catch (\Throwable $e) {
-                $this->error("   {$label} failed: " . $e->getMessage());
+                $this->error("   {$label} failed: ".$e->getMessage());
             }
         }
 

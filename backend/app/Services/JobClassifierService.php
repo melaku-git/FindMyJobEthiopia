@@ -72,13 +72,13 @@ class JobClassifierService
         $extraText = '';
         foreach ($careerCategories as $cat) {
             if (is_array($cat) && isset($cat['name'])) {
-                $extraText .= ' ' . $cat['name'];
+                $extraText .= ' '.$cat['name'];
             } elseif (is_string($cat)) {
-                $extraText .= ' ' . $cat;
+                $extraText .= ' '.$cat;
             }
         }
 
-        $bodyText = strip_tags($body) . $extraText;
+        $bodyText = strip_tags($body).$extraText;
         $scores = [];
 
         foreach (self::$keywordMap as $slug => $keywords) {
@@ -91,7 +91,7 @@ class JobClassifierService
                 }
             }
             foreach (self::$acronymMap[$slug] ?? [] as $acronym) {
-                $pattern = '/\b' . preg_quote($acronym, '/') . '\b/';
+                $pattern = '/\b'.preg_quote($acronym, '/').'\b/';
                 if (preg_match($pattern, $title)) {
                     $score += 5;
                 } elseif (preg_match($pattern, $bodyText)) {

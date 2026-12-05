@@ -2,9 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendJobNotificationJob;
 use App\Models\Category;
 use App\Models\Job;
 use App\Models\User;
+use App\Notifications\DigestJobMatchNotification;
+use App\Notifications\NewJobMatchNotification;
+use App\Notifications\SavedJobDeadlineReminderNotification;
+use App\Services\AlertDispatcherService;
+use App\Services\JobMatcherService;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -226,7 +232,7 @@ class ApiPlatformTest extends TestCase
             'alert_frequency' => 'instant',
         ]);
 
-        (new \App\Jobs\SendJobNotificationJob($csJob->id))->handle();
+        (new SendJobNotificationJob($csJob->id))->handle();
 
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $multiUser->id,
@@ -287,8 +293,8 @@ class ApiPlatformTest extends TestCase
 
         $this->artisan('jobs:send-digest')->assertExitCode(0);
 
-        Notification::assertSentTo($userA, \App\Notifications\DigestJobMatchNotification::class);
-        Notification::assertSentTo($userB, \App\Notifications\NewJobMatchNotification::class);
+        Notification::assertSentTo($userA, DigestJobMatchNotification::class);
+        Notification::assertSentTo($userB, NewJobMatchNotification::class);
 
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $userA->id,
@@ -351,16 +357,16 @@ class ApiPlatformTest extends TestCase
             'alert_frequency' => 'instant',
         ]);
 
-        $this->assertTrue(\App\Services\JobMatcherService::matchesUser($entryAddisJob, $freshGradUser));
-        $this->assertFalse(\App\Services\JobMatcherService::matchesUser($seniorAddisJob, $freshGradUser));
+        $this->assertTrue(JobMatcherService::matchesUser($entryAddisJob, $freshGradUser));
+        $this->assertFalse(JobMatcherService::matchesUser($seniorAddisJob, $freshGradUser));
 
-        $sent = app(\App\Services\AlertDispatcherService::class)->dispatchForJobs(
+        $sent = app(AlertDispatcherService::class)->dispatchForJobs(
             collect([$entryAddisJob, $seniorAddisJob]),
             'instant'
         );
 
         $this->assertSame(1, $sent);
-        Notification::assertSentTo($freshGradUser, \App\Notifications\NewJobMatchNotification::class);
+        Notification::assertSentTo($freshGradUser, NewJobMatchNotification::class);
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $freshGradUser->id,
             'job_id' => $entryAddisJob->id,
@@ -523,7 +529,7 @@ XML;
                 ],
             ],
         ]);
-        $ethioHtml = '<html><body><script id="__NEXT_DATA__" type="application/json">' . $ethioNext . '</script></body></html>';
+        $ethioHtml = '<html><body><script id="__NEXT_DATA__" type="application/json">'.$ethioNext.'</script></body></html>';
 
         Http::fake([
             'api.reliefweb.int/*' => Http::response(['status' => 403], 403),
@@ -651,7 +657,7 @@ XML;
 
         Notification::assertSentTo(
             $user,
-            \App\Notifications\SavedJobDeadlineReminderNotification::class
+            SavedJobDeadlineReminderNotification::class
         );
         Notification::assertCount(1);
 
@@ -749,7 +755,7 @@ XML;
 
         $user = User::where('email', 'friend@example.com')->firstOrFail();
 
-        Notification::assertSentTo($user, \App\Notifications\NewJobMatchNotification::class);
+        Notification::assertSentTo($user, NewJobMatchNotification::class);
         $this->assertDatabaseHas('notification_logs', [
             'user_id' => $user->id,
             'job_id' => $matchingJob->id,

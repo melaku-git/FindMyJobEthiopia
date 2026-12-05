@@ -15,9 +15,7 @@ use Illuminate\Support\Facades\Notification;
 
 class AlertDispatcherService
 {
-    public function __construct(private readonly TelegramNotificationService $telegram)
-    {
-    }
+    public function __construct(private readonly TelegramNotificationService $telegram) {}
 
     /**
      * Dispatch batched Email & Telegram notifications for a collection of newly active jobs.
@@ -105,15 +103,48 @@ class AlertDispatcherService
     }
 
     /**
+     * Filter out jobs already recorded in NotificationLog for the given user and channel in one query.
+     *
+     * @param  Collection<int, Job>  $matching
+     * @return Collection<int, Job>
+     */
+    private function filterUnsentJobs(User $user, Collection $matching, string $channel): Collection
+    {
+        $sentJobIds = NotificationLog::where('user_id', $user->id)
+            ->where('channel', $channel)
+            ->whereIn('job_id', $matching->pluck('id'))
+            ->pluck('job_id')
+            ->all();
+
+        return $matching->reject(fn (Job $job) => in_array($job->id, $sentJobIds, true))->values();
+    }
+
+    /**
+     * Persist delivery logs in bulk after a successful batch send.
+     *
+     * @param  Collection<int, Job>  $jobs
+     */
+    private function recordDeliveries(User $user, Collection $jobs, string $channel): void
+    {
+        $now = now();
+        $rows = $jobs->map(fn (Job $job) => [
+            'user_id' => $user->id,
+            'job_id' => $job->id,
+            'channel' => $channel,
+            'sent_at' => $now,
+        ])->all();
+
+        if ($rows !== []) {
+            NotificationLog::insert($rows);
+        }
+    }
+
+    /**
      * @param  Collection<int, Job>  $matching
      */
     private function sendEmailBatchToUser(User $user, Collection $matching): int
     {
-        $unsent = $matching->filter(fn (Job $job) => ! NotificationLog::where('user_id', $user->id)
-            ->where('job_id', $job->id)
-            ->where('channel', 'email')
-            ->exists())->values();
-
+        $unsent = $this->filterUnsentJobs($user, $matching, 'email');
         if ($unsent->isEmpty()) {
             return 0;
         }
@@ -125,18 +156,11 @@ class AlertDispatcherService
                 Notification::sendNow($user, new DigestJobMatchNotification($unsent));
             }
 
-            foreach ($unsent as $job) {
-                NotificationLog::create([
-                    'user_id' => $user->id,
-                    'job_id' => $job->id,
-                    'channel' => 'email',
-                    'sent_at' => now(),
-                ]);
-            }
+            $this->recordDeliveries($user, $unsent, 'email');
 
             return 1;
         } catch (\Throwable $e) {
-            Log::warning("Email alert failed for user {$user->id}: " . $e->getMessage());
+            Log::warning("Email alert failed for user {$user->id}: ".$e->getMessage());
 
             return 0;
         }
@@ -147,11 +171,7 @@ class AlertDispatcherService
      */
     private function sendTelegramBatchToUser(User $user, Collection $matching): int
     {
-        $unsent = $matching->filter(fn (Job $job) => ! NotificationLog::where('user_id', $user->id)
-            ->where('job_id', $job->id)
-            ->where('channel', 'telegram')
-            ->exists())->values();
-
+        $unsent = $this->filterUnsentJobs($user, $matching, 'telegram');
         if ($unsent->isEmpty()) {
             return 0;
         }
@@ -183,20 +203,13 @@ class AlertDispatcherService
             }
 
             if ($ok) {
-                foreach ($unsent as $job) {
-                    NotificationLog::create([
-                        'user_id' => $user->id,
-                        'job_id' => $job->id,
-                        'channel' => 'telegram',
-                        'sent_at' => now(),
-                    ]);
-                }
+                $this->recordDeliveries($user, $unsent, 'telegram');
                 usleep(40000);
 
                 return 1;
             }
         } catch (\Throwable $e) {
-            Log::warning("Telegram alert failed for user {$user->id}: " . $e->getMessage());
+            Log::warning("Telegram alert failed for user {$user->id}: ".$e->getMessage());
         }
 
         return 0;
@@ -207,9 +220,7 @@ class AlertDispatcherService
      */
     private function dispatchGuestSubscriptions(Collection $jobs): int
     {
-        $subscriptions = Subscription::where('is_active', true)
-            ->whereNull('user_id')
-            ->get();
+        $subscriptions = Subscription::guestActive()->get();
 
         $sent = 0;
 
@@ -229,7 +240,7 @@ class AlertDispatcherService
                 }
                 $sent++;
             } catch (\Throwable $e) {
-                Log::warning("Guest subscription alert failed ({$subscription->email}): " . $e->getMessage());
+                Log::warning("Guest subscription alert failed ({$subscription->email}): ".$e->getMessage());
             }
         }
 

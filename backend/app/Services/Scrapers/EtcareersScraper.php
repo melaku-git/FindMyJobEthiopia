@@ -28,7 +28,7 @@ class EtcareersScraper extends BaseScraper
                 Log::info("ETcareers RSS returned HTTP {$response->status()}; falling back to HTML listing.");
             }
         } catch (\Throwable $e) {
-            Log::warning('ETcareers RSS request failed: ' . $e->getMessage() . '; falling back to HTML listing.');
+            Log::warning('ETcareers RSS request failed: '.$e->getMessage().'; falling back to HTML listing.');
         }
 
         return $this->scrapeFromHtml();
@@ -100,7 +100,7 @@ class EtcareersScraper extends BaseScraper
         try {
             $response = $this->httpClient(25, ['Accept' => 'text/html,application/xhtml+xml'])->get($htmlUrl);
         } catch (\Throwable $e) {
-            Log::warning('ETcareers HTML request failed: ' . $e->getMessage());
+            Log::warning('ETcareers HTML request failed: '.$e->getMessage());
 
             return 0;
         }
@@ -120,7 +120,7 @@ class EtcareersScraper extends BaseScraper
 
             $sourceUrl = str_starts_with($href, 'http')
                 ? $href
-                : 'https://etcareers.com/' . ltrim($href, '/');
+                : 'https://etcareers.com/'.ltrim($href, '/');
 
             $externalId = md5($sourceUrl);
             if (DuplicateDetectorService::exists($this->source, $externalId)) {

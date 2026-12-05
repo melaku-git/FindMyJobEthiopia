@@ -15,9 +15,7 @@ class DigestJobMatchNotification extends Notification
     /**
      * @param  SupportCollection<int, Job>|array<int, Job>  $jobs
      */
-    public function __construct(public SupportCollection|array $jobs)
-    {
-    }
+    public function __construct(public SupportCollection|array $jobs) {}
 
     public function via(object $notifiable): array
     {
@@ -32,7 +30,7 @@ class DigestJobMatchNotification extends Notification
 
         $mail = (new MailMessage)
             ->subject("{$count} New Matching Vacancies — FindMyJob Ethiopia")
-            ->greeting('Hello ' . ($notifiable->name ?? 'Job Seeker') . ',')
+            ->greeting('Hello '.($notifiable->name ?? 'Job Seeker').',')
             ->line("Here are {$count} recent vacancies matching your profile preferences:");
 
         foreach ($jobList as $job) {

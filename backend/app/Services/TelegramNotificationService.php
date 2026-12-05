@@ -34,7 +34,7 @@ class TelegramNotificationService
                 return $response->json('result');
             }
         } catch (\Throwable $e) {
-            Log::warning('Telegram getMe failed: ' . $e->getMessage());
+            Log::warning('Telegram getMe failed: '.$e->getMessage());
         }
 
         return null;
@@ -90,7 +90,7 @@ class TelegramNotificationService
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Telegram getUpdates lookup failed: ' . $e->getMessage());
+            Log::warning('Telegram getUpdates lookup failed: '.$e->getMessage());
         }
 
         return [
@@ -138,11 +138,11 @@ class TelegramNotificationService
         $url = $job['source_url'] ?? '#';
 
         $message = "<b>New Job: {$title}</b>\n\n"
-            . "<b>Organization:</b> {$org}\n"
-            . "<b>Location:</b> {$location}\n"
-            . "<b>Deadline:</b> {$deadline}\n\n"
-            . "<a href='{$url}'>Apply Now</a>\n\n"
-            . '— FindMyJob Ethiopia';
+            ."<b>Organization:</b> {$org}\n"
+            ."<b>Location:</b> {$location}\n"
+            ."<b>Deadline:</b> {$deadline}\n\n"
+            ."<a href='{$url}'>Apply Now</a>\n\n"
+            .'— FindMyJob Ethiopia';
 
         return $this->sendMessage($chatId, $message);
     }

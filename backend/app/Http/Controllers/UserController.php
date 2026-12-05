@@ -103,7 +103,7 @@ class UserController extends Controller
                         $dispatcher->dispatchRecentMatchesForUser($targetUser, 5);
                     }
                 } catch (\Throwable $e) {
-                    Log::warning("Post-profile alert dispatch failed for user {$userId}: " . $e->getMessage());
+                    Log::warning("Post-profile alert dispatch failed for user {$userId}: ".$e->getMessage());
                 }
             })->afterResponse();
         }

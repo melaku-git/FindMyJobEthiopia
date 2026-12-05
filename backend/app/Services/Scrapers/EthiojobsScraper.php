@@ -26,12 +26,12 @@ class EthiojobsScraper extends BaseScraper
                     ])
                     ->get($baseUrl, ['page' => $page]);
             } catch (\Throwable $e) {
-                Log::warning("Ethiojobs page {$page} request failed: " . $e->getMessage());
+                Log::warning("Ethiojobs page {$page} request failed: ".$e->getMessage());
                 break;
             }
 
             if (! $response->successful()) {
-                Log::warning("Ethiojobs page {$page} returned status " . $response->status());
+                Log::warning("Ethiojobs page {$page} returned status ".$response->status());
                 break;
             }
 
@@ -53,7 +53,7 @@ class EthiojobsScraper extends BaseScraper
                     continue;
                 }
 
-                $sourceUrl = 'https://www.ethiojobs.net/job/' . ltrim($slug, '/');
+                $sourceUrl = 'https://www.ethiojobs.net/job/'.ltrim($slug, '/');
                 $externalId = md5($sourceUrl);
 
                 if (DuplicateDetectorService::exists($this->source, $externalId)) {
@@ -96,7 +96,7 @@ class EthiojobsScraper extends BaseScraper
                     }
                 }
 
-                $combinedText = $title . ' ' . $plainDesc;
+                $combinedText = $title.' '.$plainDesc;
 
                 $job = Job::create([
                     'external_id' => $externalId,

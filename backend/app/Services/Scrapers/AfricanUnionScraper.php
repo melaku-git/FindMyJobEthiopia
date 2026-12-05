@@ -19,13 +19,13 @@ class AfricanUnionScraper extends BaseScraper
                 'Accept' => 'application/xml,text/xml,*/*',
             ])->get($sitemapUrl);
         } catch (\Throwable $e) {
-            Log::warning('African Union sitemap request failed: ' . $e->getMessage());
+            Log::warning('African Union sitemap request failed: '.$e->getMessage());
 
             return 0;
         }
 
         if (! $response->successful()) {
-            Log::warning('African Union sitemap returned status ' . $response->status());
+            Log::warning('African Union sitemap returned status '.$response->status());
 
             return 0;
         }

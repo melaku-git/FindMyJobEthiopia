@@ -19,19 +19,19 @@ class UNJobnetScraper extends BaseScraper
         for ($page = 1; $page <= 2; $page++) {
             $url = $page === 1
                 ? $baseUrl
-                : $baseUrl . (str_contains($baseUrl, '?') ? '&' : '?') . 'page=' . $page;
+                : $baseUrl.(str_contains($baseUrl, '?') ? '&' : '?').'page='.$page;
 
             try {
                 $response = $this->httpClient(25, [
                     'Accept' => 'text/html,application/xhtml+xml',
                 ])->get($url);
             } catch (\Throwable $e) {
-                Log::warning("UNJobnet page {$page} request failed: " . $e->getMessage());
+                Log::warning("UNJobnet page {$page} request failed: ".$e->getMessage());
                 break;
             }
 
             if (! $response->successful()) {
-                Log::warning("UNJobnet page {$page} returned status " . $response->status());
+                Log::warning("UNJobnet page {$page} returned status ".$response->status());
                 break;
             }
 
@@ -55,7 +55,7 @@ class UNJobnetScraper extends BaseScraper
 
                 $sourceUrl = str_starts_with($href, 'http')
                     ? $href
-                    : 'https://www.unjobnet.org/' . ltrim($href, '/');
+                    : 'https://www.unjobnet.org/'.ltrim($href, '/');
 
                 $externalId = preg_match('/-(\d+)$/', $sourceUrl, $m) ? $m[1] : md5($sourceUrl);
                 if (isset($seenIds[$externalId]) || DuplicateDetectorService::exists($this->source, $externalId)) {

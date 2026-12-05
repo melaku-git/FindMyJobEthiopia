@@ -105,14 +105,14 @@ class JobSourcesAndScrapersTest extends TestCase
 </body></html>
 HTML;
 
-        $detailHtml = '<html><head><script type="application/ld+json">' . json_encode([
+        $detailHtml = '<html><head><script type="application/ld+json">'.json_encode([
             '@context' => 'https://schema.org/',
             '@type' => 'JobPosting',
             'title' => 'Software Engineer',
             'description' => '<p>Bachelor degree in Computer Science and 2 years experience.</p>',
             'validThrough' => '2027-01-20',
             'datePosted' => '2026-12-01',
-        ]) . '</script></head><body></body></html>';
+        ]).'</script></head><body></body></html>';
 
         Http::fake([
             'geezjobs.com/jobs-in-ethiopia*' => Http::sequence()
@@ -183,11 +183,11 @@ XML;
 </div>
 HTML;
 
-        $detailHtml = '<html><body><script type="application/ld+json">' . json_encode([
+        $detailHtml = '<html><body><script type="application/ld+json">'.json_encode([
             '@type' => 'JobPosting',
             'description' => '<p>Master degree in Economics. Closing date will be on 25 January 2027.</p>',
             'validThrough' => '2027-01-25',
-        ]) . '</script></body></html>';
+        ]).'</script></body></html>';
 
         Http::fake([
             'www.unjobnet.org/jobs?*' => Http::sequence()

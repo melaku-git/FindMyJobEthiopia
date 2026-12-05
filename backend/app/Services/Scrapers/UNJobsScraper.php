@@ -26,12 +26,14 @@ class UNJobsScraper extends BaseScraper
                 ])
                 ->get($url);
         } catch (\Throwable $e) {
-            Log::error('UNJobs scrape request failed: ' . $e->getMessage());
+            Log::error('UNJobs scrape request failed: '.$e->getMessage());
+
             return 0;
         }
 
         if (! $response->successful()) {
-            Log::warning('UNJobs returned status ' . $response->status());
+            Log::warning('UNJobs returned status '.$response->status());
+
             return 0;
         }
 
@@ -51,7 +53,7 @@ class UNJobsScraper extends BaseScraper
             }
 
             if (! str_starts_with($sourceUrl, 'http')) {
-                $sourceUrl = 'https://unjobs.org/' . ltrim($sourceUrl, '/');
+                $sourceUrl = 'https://unjobs.org/'.ltrim($sourceUrl, '/');
             }
 
             $externalId = md5($sourceUrl);
@@ -95,8 +97,8 @@ class UNJobsScraper extends BaseScraper
                 'location' => 'Addis Ababa, Ethiopia',
                 'job_type' => 'Full-time',
                 'sector' => 'UN',
-                'qualification_required' => $this->extractQualification($title . ' ' . $rawText),
-                'experience_required' => $this->extractExperience($title . ' ' . $rawText),
+                'qualification_required' => $this->extractQualification($title.' '.$rawText),
+                'experience_required' => $this->extractExperience($title.' '.$rawText),
                 'deadline' => $deadline,
                 'posted_at' => $postedAt,
                 'is_active' => true,
@@ -122,7 +124,7 @@ class UNJobsScraper extends BaseScraper
         $orgs = ['UNICEF', 'UNDP', 'WFP', 'WHO', 'UNHCR', 'IOM', 'FAO', 'UNOCHA', 'UNESCO', 'UNFPA', 'UN Women', 'ILO', 'UNOPS', 'UNECA'];
         foreach ($orgs as $org) {
             if (stripos($title, $org) !== false || stripos($rawText, $org) !== false) {
-                return $org . ' Ethiopia';
+                return $org.' Ethiopia';
             }
         }
 

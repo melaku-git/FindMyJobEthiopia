@@ -22,12 +22,12 @@ class GeezJobsScraper extends BaseScraper
                     'Accept' => 'text/html,application/xhtml+xml',
                 ])->get($baseUrl, ['page' => $page]);
             } catch (\Throwable $e) {
-                Log::warning("GeezJobs page {$page} request failed: " . $e->getMessage());
+                Log::warning("GeezJobs page {$page} request failed: ".$e->getMessage());
                 break;
             }
 
             if (! $response->successful()) {
-                Log::warning("GeezJobs page {$page} returned status " . $response->status());
+                Log::warning("GeezJobs page {$page} returned status ".$response->status());
                 break;
             }
 
@@ -45,7 +45,7 @@ class GeezJobsScraper extends BaseScraper
 
                 $sourceUrl = str_starts_with($href, 'http')
                     ? $href
-                    : 'https://geezjobs.com/' . ltrim($href, '/');
+                    : 'https://geezjobs.com/'.ltrim($href, '/');
 
                 if (isset($seenUrls[$sourceUrl])) {
                     return;

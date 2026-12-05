@@ -26,7 +26,7 @@ class GenericFeedScraper extends BaseScraper
                 ->get();
 
             foreach ($sources as $source) {
-                $total += (new self())->scrapeSource($source);
+                $total += (new self)->scrapeSource($source);
             }
 
             return $total;
@@ -44,7 +44,7 @@ class GenericFeedScraper extends BaseScraper
                     : 'application/rss+xml,application/atom+xml,application/xml,text/xml,*/*',
             ])->get($feedUrl);
         } catch (\Throwable $e) {
-            Log::warning("Feed request failed for {$this->jobSource->slug}: " . $e->getMessage());
+            Log::warning("Feed request failed for {$this->jobSource->slug}: ".$e->getMessage());
 
             return 0;
         }

@@ -73,7 +73,7 @@ class NotificationController extends Controller
 
         if ($notifyEmail) {
             if (! $this->isMailConfigured()) {
-                \Illuminate\Support\Facades\Log::warning('Test email skipped: server SMTP credentials in backend/.env are still placeholder values.');
+                Log::warning('Test email skipped: server SMTP credentials in backend/.env are still placeholder values.');
                 $results['email'] = 'not_configured';
                 $results['messages'][] = 'Email delivery is not enabled on the server yet. Please contact the site administrator or use Telegram alerts.';
             } else {
@@ -85,7 +85,7 @@ class NotificationController extends Controller
                     $results['messages'][] = "Test email alert sent to {$user->email}.";
                 } catch (\Throwable $e) {
                     $results['email'] = 'failed';
-                    $results['messages'][] = 'Email delivery failed: ' . $e->getMessage();
+                    $results['messages'][] = 'Email delivery failed: '.$e->getMessage();
                 }
             }
         }
@@ -95,7 +95,7 @@ class NotificationController extends Controller
                 $results['telegram'] = 'missing_chat_id';
                 $results['messages'][] = 'Enter your Telegram Chat ID (or @username) first.';
             } elseif (! $telegram->isConfigured()) {
-                \Illuminate\Support\Facades\Log::warning('Test Telegram skipped: TELEGRAM_BOT_TOKEN in backend/.env is not configured.');
+                Log::warning('Test Telegram skipped: TELEGRAM_BOT_TOKEN in backend/.env is not configured.');
                 $results['telegram'] = 'not_configured';
                 $results['messages'][] = 'Telegram alerts are not enabled on the server yet.';
             } else {

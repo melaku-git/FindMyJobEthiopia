@@ -45,9 +45,9 @@ class ReliefWebScraper extends BaseScraper
                 return $this->saveFromApi($response->json('data') ?? []);
             }
 
-            Log::info('ReliefWeb API v2 returned status ' . $response->status() . '; falling back to Ethiopia RSS feed.');
+            Log::info('ReliefWeb API v2 returned status '.$response->status().'; falling back to Ethiopia RSS feed.');
         } catch (\Throwable $e) {
-            Log::warning('ReliefWeb API v2 request failed: ' . $e->getMessage() . '; falling back to Ethiopia RSS feed.');
+            Log::warning('ReliefWeb API v2 request failed: '.$e->getMessage().'; falling back to Ethiopia RSS feed.');
         }
 
         return $this->scrapeRssFeed();
@@ -81,7 +81,7 @@ class ReliefWebScraper extends BaseScraper
             );
 
             $experienceRaw = $fields['experience'][0]['name'] ?? '';
-            $combinedText = $title . ' ' . strip_tags($body) . ' ' . $experienceRaw;
+            $combinedText = $title.' '.strip_tags($body).' '.$experienceRaw;
 
             $job = Job::create([
                 'external_id' => $externalId,
@@ -124,18 +124,21 @@ class ReliefWebScraper extends BaseScraper
                 ->withHeaders(['User-Agent' => 'FindMyJobEthiopia/1.0'])
                 ->get($rssUrl);
         } catch (\Throwable $e) {
-            Log::error('ReliefWeb RSS feed request failed: ' . $e->getMessage());
+            Log::error('ReliefWeb RSS feed request failed: '.$e->getMessage());
+
             return 0;
         }
 
         if (! $response->successful()) {
-            Log::error('ReliefWeb RSS feed returned status ' . $response->status());
+            Log::error('ReliefWeb RSS feed returned status '.$response->status());
+
             return 0;
         }
 
         $xml = @simplexml_load_string($response->body(), 'SimpleXMLElement', LIBXML_NOCDATA);
         if (! $xml || ! isset($xml->channel->item)) {
             Log::error('ReliefWeb RSS feed XML could not be parsed.');
+
             return 0;
         }
 
@@ -178,7 +181,7 @@ class ReliefWebScraper extends BaseScraper
                 $city = trim($cityMatch[1]);
                 $location = stripos($city, 'Ethiopia') !== false ? $city : "{$city}, Ethiopia";
             } elseif (preg_match('/\b(Addis Ababa|Bahir Dar|Hawassa|Dire Dawa|Mekelle|Jimma|Adama|Gondar)\b/i', $body, $cityText)) {
-                $location = ucwords(strtolower($cityText[1])) . ', Ethiopia';
+                $location = ucwords(strtolower($cityText[1])).', Ethiopia';
             }
 
             $rssCategories = [];
@@ -190,7 +193,7 @@ class ReliefWebScraper extends BaseScraper
 
             $organization = $this->resolveOrganization($orgName, 'NGO');
             $categoryId = JobClassifierService::classify($title, $body, $rssCategories);
-            $plainText = $title . ' ' . strip_tags($body);
+            $plainText = $title.' '.strip_tags($body);
 
             $job = Job::create([
                 'external_id' => $externalId,

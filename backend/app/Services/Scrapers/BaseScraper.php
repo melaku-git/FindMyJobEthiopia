@@ -149,7 +149,7 @@ abstract class BaseScraper
 
         $rawDesc = $data['description'] ?? null;
         $plainDesc = $rawDesc ? strip_tags((string) $rawDesc) : '';
-        $combinedText = $title . ' ' . $plainDesc;
+        $combinedText = $title.' '.$plainDesc;
 
         $categoryId = $data['category_id']
             ?? JobClassifierService::classify($title, $plainDesc, $data['categories'] ?? []);
@@ -198,7 +198,7 @@ abstract class BaseScraper
 
         $slug = Str::slug($cleanName);
         if ($slug === '') {
-            $slug = 'org-' . md5($cleanName);
+            $slug = 'org-'.md5($cleanName);
         }
 
         return Organization::firstOrCreate(
@@ -304,7 +304,7 @@ abstract class BaseScraper
     protected function extractCityFromText(string $text, string $default = 'Ethiopia'): string
     {
         foreach (self::ETHIOPIAN_CITIES as $city) {
-            if (preg_match('/\b' . preg_quote($city, '/') . '\b/i', $text)) {
+            if (preg_match('/\b'.preg_quote($city, '/').'\b/i', $text)) {
                 return "{$city}, Ethiopia";
             }
         }

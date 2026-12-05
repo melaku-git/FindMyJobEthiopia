@@ -30,8 +30,8 @@ class JobController extends Controller
                         $q->whereIn('category_id', $categoryIds);
                     }
                     foreach ($keywords as $kw) {
-                        $q->orWhere('title', 'like', '%' . $kw . '%')
-                            ->orWhere('description', 'like', '%' . $kw . '%');
+                        $q->orWhere('title', 'like', '%'.$kw.'%')
+                            ->orWhere('description', 'like', '%'.$kw.'%');
                     }
                 });
             }
@@ -48,15 +48,15 @@ class JobController extends Controller
         }
 
         if ($request->filled('qualification')) {
-            $query->where('qualification_required', 'like', '%' . $request->string('qualification') . '%');
+            $query->where('qualification_required', 'like', '%'.$request->string('qualification').'%');
         }
 
         if ($request->filled('experience')) {
-            $query->where('experience_required', 'like', '%' . $request->string('experience') . '%');
+            $query->where('experience_required', 'like', '%'.$request->string('experience').'%');
         }
 
         if ($request->filled('location')) {
-            $query->where('location', 'like', '%' . $request->string('location') . '%');
+            $query->where('location', 'like', '%'.$request->string('location').'%');
         }
 
         if (filter_var($request->input('fresh_graduate'), FILTER_VALIDATE_BOOLEAN)) {
@@ -71,9 +71,9 @@ class JobController extends Controller
         if ($request->filled('search')) {
             $search = $request->string('search');
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', '%' . $search . '%')
-                    ->orWhere('organization_name', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('organization_name', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
             });
         }
 
@@ -101,7 +101,7 @@ class JobController extends Controller
         $job = Job::with(['category', 'organization', 'jobSource:id,name,slug,base_url'])->findOrFail($id);
         $job->increment('view_count');
 
-        return response()->json($job->fresh(['category', 'organization', 'jobSource:id,name,slug,base_url']));
+        return response()->json($job);
     }
 
     public function forYou(Request $request): JsonResponse
@@ -114,9 +114,9 @@ class JobController extends Controller
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', '%' . $search . '%')
-                    ->orWhere('organization_name', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('organization_name', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
             });
         }
 

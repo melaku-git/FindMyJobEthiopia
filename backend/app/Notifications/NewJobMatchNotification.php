@@ -12,9 +12,7 @@ class NewJobMatchNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Job $job)
-    {
-    }
+    public function __construct(public Job $job) {}
 
     public function via(object $notifiable): array
     {
@@ -27,11 +25,11 @@ class NewJobMatchNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject("New Job Match: {$this->job->title} — FindMyJob Ethiopia")
-            ->greeting('Hello ' . ($notifiable->name ?? 'Job Seeker') . ',')
-            ->line("A new vacancy matching your preferences has been posted:")
+            ->greeting('Hello '.($notifiable->name ?? 'Job Seeker').',')
+            ->line('A new vacancy matching your preferences has been posted:')
             ->line("**{$this->job->title}**")
             ->line("Organization: {$this->job->organization_name}")
-            ->line('Location: ' . ($this->job->location ?? 'Ethiopia'))
+            ->line('Location: '.($this->job->location ?? 'Ethiopia'))
             ->line("Deadline: {$deadline}")
             ->action('View & Apply', $this->job->source_url)
             ->line('Every opportunity. One platform. Personalized for you.');

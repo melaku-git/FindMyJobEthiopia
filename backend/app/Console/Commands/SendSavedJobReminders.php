@@ -18,17 +18,10 @@ class SendSavedJobReminders extends Command
 
     public function handle(TelegramNotificationService $telegram): int
     {
-        $today = now()->toDateString();
         $windowEnd = now()->addDays(2)->toDateString();
 
         $savedJobs = SavedJob::with(['user', 'job'])
-            ->whereNull('applied_at')
-            ->whereNull('reminder_sent_at')
-            ->whereHas('job', function ($q) use ($today, $windowEnd) {
-                $q->where('is_active', true)
-                    ->whereNotNull('deadline')
-                    ->whereBetween('deadline', [$today, $windowEnd]);
-            })
+            ->pendingReminder()
             ->get();
 
         $remindedCount = 0;
@@ -54,7 +47,7 @@ class SendSavedJobReminders extends Command
                     ]);
                     $sentAny = true;
                 } catch (\Throwable $e) {
-                    Log::warning("Saved job email reminder failed (user {$user->id}, job {$job->id}): " . $e->getMessage());
+                    Log::warning("Saved job email reminder failed (user {$user->id}, job {$job->id}): ".$e->getMessage());
                 }
             }
 
@@ -64,9 +57,9 @@ class SendSavedJobReminders extends Command
                     $org = htmlspecialchars($job->organization_name, ENT_QUOTES, 'UTF-8');
                     $deadline = $job->deadline?->format('Y-m-d') ?? $windowEnd;
                     $message = "<b>Saved Job Deadline Reminder</b>\n\n"
-                        . "You saved <b>{$title}</b> at {$org} and haven't marked it as applied yet.\n"
-                        . "<b>Deadline:</b> {$deadline}\n\n"
-                        . "<a href='{$job->source_url}'>Apply Now</a>";
+                        ."You saved <b>{$title}</b> at {$org} and haven't marked it as applied yet.\n"
+                        ."<b>Deadline:</b> {$deadline}\n\n"
+                        ."<a href='{$job->source_url}'>Apply Now</a>";
 
                     if ($telegram->sendMessage($user->telegram_chat_id, $message)) {
                         NotificationLog::create([
@@ -79,7 +72,7 @@ class SendSavedJobReminders extends Command
                     }
                     usleep(40000);
                 } catch (\Throwable $e) {
-                    Log::warning("Saved job Telegram reminder failed (user {$user->id}, job {$job->id}): " . $e->getMessage());
+                    Log::warning("Saved job Telegram reminder failed (user {$user->id}, job {$job->id}): ".$e->getMessage());
                 }
             }
 
