@@ -39,3 +39,19 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Production Deployment
+
+### 1. Frontend on Vercel (`frontend/`)
+- Import this repository into Vercel and set **Root Directory** to `frontend`.
+- Framework preset: **Vite** (`npm run build` -> `dist`, with SPA routing configured in `frontend/vercel.json`).
+- Set environment variable in Vercel:
+  - `VITE_API_URL=https://your-backend-domain.com/api`
+
+### 2. Backend & 24/7 Automation (`backend/` on PHP 8.2+ / MySQL Server)
+- Vercel hosts the React SPA; the Laravel API, MySQL database, and 24/7 scraper/alert scheduler require a PHP 8.2+ & MySQL host (VPS, cPanel, or cloud VM).
+- Set production `.env` values: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL=https://your-app.vercel.app`, MySQL credentials, `TELEGRAM_BOT_TOKEN`, and `MAIL_*`.
+- Run `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force --seed`, `php artisan optimize`, and configure cron:
+```cron
+* * * * * cd /path/to/FindMyJobEthiopia/backend && php artisan schedule:run >> /dev/null 2>&1
+```

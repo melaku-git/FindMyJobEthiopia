@@ -1,5 +1,21 @@
 <?php
 
+$defaultOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:3000',
+];
+
+$configuredOrigins = array_filter(array_map(
+    'trim',
+    explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))
+));
+
+$frontendUrl = trim((string) env('FRONTEND_URL', ''));
+if ($frontendUrl !== '') {
+    $configuredOrigins[] = rtrim($frontendUrl, '/');
+}
+
 return [
 
     /*
@@ -12,11 +28,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-        'http://localhost:3000',
-    ],
+    'allowed_origins' => array_values(array_unique(array_merge($defaultOrigins, $configuredOrigins))),
 
     'allowed_origins_patterns' => [],
 
