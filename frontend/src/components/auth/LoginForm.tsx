@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { getApiErrorMessage } from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
 import { PasswordInput } from '../common/PasswordInput';
 
@@ -14,9 +15,9 @@ export const LoginForm: React.FC = () => {
     loginMutation.mutate({ email, password });
   };
 
-  const errorMsg =
-    (loginMutation.error as { response?: { data?: { message?: string } } } | null)?.response?.data
-      ?.message ?? (loginMutation.isError ? 'Invalid email or password.' : null);
+  const errorMsg = loginMutation.isError
+    ? getApiErrorMessage(loginMutation.error, 'Invalid email or password.')
+    : null;
 
   return (
     <div className="p-4 sm:p-6 space-y-6">

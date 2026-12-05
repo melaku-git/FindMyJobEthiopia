@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { useCategories } from '../hooks/useJobs';
 import { MultiDepartmentPicker } from '../components/common/MultiDepartmentPicker';
 import { PasswordInput } from '../components/common/PasswordInput';
-import api from '../api/axios';
+import api, { getApiErrorMessage } from '../api/axios';
 
 const FALLBACK_DEPARTMENTS = [
   'Accounting & Finance',
@@ -62,13 +62,7 @@ export const RegisterPage: React.FC = () => {
       setAuth(data.user, data.token);
       navigate('/profile');
     } catch (err: unknown) {
-      const axiosErr = err as {
-        response?: { data?: { message?: string; errors?: Record<string, string[]> } };
-      };
-      const firstFieldError = axiosErr.response?.data?.errors
-        ? Object.values(axiosErr.response.data.errors).flat()[0]
-        : null;
-      setError(firstFieldError ?? axiosErr.response?.data?.message ?? 'Registration failed. Try again.');
+      setError(getApiErrorMessage(err, 'Registration failed. Try again.'));
     } finally {
       setLoading(false);
     }
