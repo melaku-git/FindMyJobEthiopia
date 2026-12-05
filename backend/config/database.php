@@ -2,6 +2,11 @@
 
 use Illuminate\Support\Str;
 
+$databaseUrl = (string) env('DB_URL', env('POSTGRES_URL', env('DATABASE_URL', '')));
+$inferredConnection = str_starts_with($databaseUrl, 'postgres')
+    ? 'pgsql'
+    : (str_starts_with($databaseUrl, 'mysql') ? 'mysql' : 'sqlite');
+
 return [
 
     /*
@@ -16,7 +21,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION') ?: $inferredConnection,
 
     /*
     |--------------------------------------------------------------------------
